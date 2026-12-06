@@ -23,7 +23,7 @@ def test_native_dictionary_round_trip_preserves_qci_metadata():
         "required_features": ["negative_controls"],
         "optional_features": ["barriers"],
         "operations": [
-            {"kind": "gate", "gate": "X", "targets": [1], "params": [], "controls": [[0, False]], "op_id": "x-1"},
+            {"kind": "gate", "gate": "X", "targets": [1], "params": [], "controls": [(0, False)], "op_id": "x-1"},
             {"kind": "measure", "qubit": 1, "target": 0, "op_id": "m-1"},
         ],
     }
