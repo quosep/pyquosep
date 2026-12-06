@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, List, Tuple
 
+from .._native import circuit_from_dict as _circuit_from_dict
 from .._native import from_openqasm3 as _from_openqasm3
 from .._native import to_openqasm3 as _to_openqasm3
 from . import Circuit
@@ -17,7 +18,7 @@ class CircuitExportError(ValueError):
     """Raised when a QCI circuit cannot be represented by an external format."""
 
 
-_GATE_NAMES = {
+_QISKIT_GATE_NAMES = {
     "id": "I",
     "i": "I",
     "x": "X",
@@ -45,8 +46,8 @@ def _controlled_gate(operation: Any, qubits: List[int]) -> Tuple[str, List[int],
     base_gate = getattr(operation, "base_gate", None)
     if not count or base_gate is None:
         raise CircuitImportError("unsupported controlled operation: {}".format(operation.name))
-    name = _GATE_NAMES.get(str(base_gate.name).lower())
-    if name is None or len(qubits) != count + int(base_gate.num_qubits):
+    name = _QISKIT_GATE_NAMES.get(str(base_gate.name).lower())
+    if name is None:
         raise CircuitImportError("unsupported controlled gate: {}".format(operation.name))
     target_count = int(base_gate.num_qubits)
     controls = qubits[:count]
@@ -104,12 +105,12 @@ def from_qiskit(quantum_circuit: Any) -> Circuit:
             gate = _GATE_NAMES.get(name)
             if gate is None:
                 raise CircuitImportError("unsupported Qiskit instruction {!r} at index {}".format(name, index))
-            expected = 2 if gate in ("CZ", "SWAP") else 1
-            if len(qubits) != expected:
-                raise CircuitImportError("instruction {!r} at index {} has unexpected qubit arity".format(name, index))
             result.add_gate(gate, qubits, params=[float(value) for value in operation.params] or None)
 
-    result.validate()
+    try:
+        result.validate()
+    except ValueError as error:
+        raise CircuitImportError("Qiskit circuit is not a valid QCI circuit: {}".format(error)) from error
     return result
 
 
@@ -134,33 +135,13 @@ def to_openqasm3(circuit: Circuit) -> str:
 
 
 def circuit_from_dict(data: dict) -> Circuit:
-    """Reconstruct a QCI Circuit from the JSON-compatible Circuit.to_dict()."""
+    """Reconstruct and validate a QCI Circuit using the native QCI implementation."""
     if not isinstance(data, dict):
         raise TypeError("data must be a dictionary")
-    result = Circuit(int(data["num_qubits"]), int(data.get("num_clbits", 0)))
-    for operation in data.get("operations", []):
-        kind = operation["kind"]
-        op_id = operation.get("op_id")
-        if kind == "gate":
-            gate = operation["gate"]
-            gate = {"SDG": "Sdg", "TDG": "Tdg"}.get(gate, gate)
-            result.add_gate(
-                gate,
-                [int(value) for value in operation["targets"]],
-                params=[float(value) for value in operation.get("params", [])] or None,
-                controls=[(int(q), bool(value)) for q, value in operation.get("controls", [])] or None,
-                op_id=op_id,
-            )
-        elif kind == "measure":
-            result.measure(int(operation["qubit"]), int(operation["target"]), op_id=op_id)
-        elif kind == "reset":
-            result.reset(int(operation["qubit"]), op_id=op_id)
-        elif kind == "barrier":
-            result.barrier([int(value) for value in operation.get("qubits", [])], op_id=op_id)
-        else:
-            raise CircuitImportError("unknown serialized operation kind: {}".format(kind))
-    result.validate()
-    return result
+    try:
+        return _circuit_from_dict(data)
+    except ValueError as error:
+        raise CircuitImportError(str(error)) from error
 
 
 __all__ = ["CircuitExportError", "CircuitImportError", "circuit_from_dict", "from_openqasm3", "from_qiskit", "to_openqasm3"]
