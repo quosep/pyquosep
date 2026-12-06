@@ -1,3 +1,4 @@
+mod parallel_binding;
 mod qreport_binding;
 mod qshrink_binding;
 
@@ -359,5 +360,6 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(run_stabilizer, module)?)?;
     qshrink_binding::register(module)?;
     qreport_binding::register(module)?;
+    parallel_binding::register(module)?;
     Ok(())
 }
