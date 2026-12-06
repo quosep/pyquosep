@@ -102,7 +102,7 @@ def from_qiskit(quantum_circuit: Any) -> Circuit:
             gate, targets, controls, params = _controlled_gate(operation, qubits)
             result.add_gate(gate, targets, params=params or None, controls=controls)
         else:
-            gate = _GATE_NAMES.get(name)
+            gate = _QISKIT_GATE_NAMES.get(name)
             if gate is None:
                 raise CircuitImportError("unsupported Qiskit instruction {!r} at index {}".format(name, index))
             result.add_gate(gate, qubits, params=[float(value) for value in operation.params] or None)
