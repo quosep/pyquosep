@@ -108,12 +108,12 @@ impl PyCircuit {
                 Operation::Reset { qubit, op_id } => {
                     item.set_item("kind", "reset")?;
                     item.set_item("qubit", qubit)?;
-                    item.set_item("op_id", op_id)?;
+                    item.set_item("op_id", op_id.as_deref())?;
                 }
                 Operation::Barrier { qubits, op_id } => {
                     item.set_item("kind", "barrier")?;
                     item.set_item("qubits", qubits)?;
-                    item.set_item("op_id", op_id)?;
+                    item.set_item("op_id", op_id.as_deref())?;
                 }
             }
             operations.append(item)?;
