@@ -259,3 +259,44 @@ result = shrink(circuit, failure_oracle, oracle_metadata=metadata)
 
 The metadata identifies the oracle and its configuration; it does not hash
 or inspect the caller's test environment automatically.
+
+
+## QReport
+
+The `pyquosep.qreport` namespace exposes QReport's structured report model and
+its LaTeX, JSON, standalone HTML, and CSV renderers. It also exposes QReport's
+read-only QCI circuit metrics and circuit report adapter.
+
+```python
+from pyquosep.qci import Circuit
+from pyquosep.qreport import (
+    Report, Section, Table, ReportProvenance,
+    render_latex, render_html, render_json, render_csv,
+    analyze_circuit, circuit_report,
+)
+
+circuit = Circuit(2)
+circuit.add_gate("H", [0])
+circuit.add_gate("X", [1], controls=[(0, True)])
+
+metrics = analyze_circuit(circuit)
+print(metrics.circuit_depth, metrics.gate_counts)
+
+report = circuit_report(circuit)
+latex = render_latex(report)
+html = render_html(report)
+json_document = render_json(report)
+csv_document = render_csv(report)
+
+custom = Report("Experiment results", authors=["Researcher"])
+section = Section("Summary")
+section.add_paragraph("The circuit completed.")
+section.add_table(Table(["Metric", "Value"], [["Depth", str(metrics.circuit_depth)]]))
+custom.add_section(section)
+custom.set_provenance(ReportProvenance(random_seed=17))
+```
+
+For custom reports, use `Section.add_display_math` only with trusted,
+caller-authored LaTeX. The renderer escapes ordinary text and does not invoke
+a TeX engine. `render_latex` accepts `notation="physics"` (default),
+`"braket"`, or `"none"`; `quantikz=False` disables circuit diagrams.
