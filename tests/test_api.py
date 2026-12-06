@@ -462,3 +462,87 @@ def test_qreport_validates_latex_configuration_and_circuit_input():
     invalid.add_gate("X", [1])
     with pytest.raises(ValueError, match="invalid QCI circuit"):
         analyze_circuit(invalid)
+
+
+def test_parallel_executes_independent_statevector_jobs_in_input_order():
+    from pyquosep.parallel import ExecutionJob, ParallelExecutor
+
+    circuits = [Circuit(1), Circuit(1), Circuit(1)]
+    for circuit in circuits:
+        circuit.add_gate("H", [0])
+    jobs = [
+        ExecutionJob(index, circuit, mode="statevector", seed=index)
+        for index, circuit in enumerate(circuits)
+    ]
+
+    executor = ParallelExecutor(max_parallelism=2)
+    results = executor.execute(jobs, backend="cpu.statevector")
+
+    assert executor.max_parallelism == 2
+    assert [result.id for result in results] == [0, 1, 2]
+    assert [result.status for result in results] == ["completed"] * 3
+    assert all(result.output["kind"] == "statevector" for result in results)
+    assert results[0].output["data"][0] == pytest.approx((1 / math.sqrt(2), 0.0))
+
+
+def test_parallel_keeps_job_errors_isolated():
+    from pyquosep.parallel import ExecutionJob, ParallelExecutor
+
+    valid = Circuit(1)
+    valid.add_gate("H", [0])
+    invalid = Circuit(1)
+    invalid.add_gate("X", [1])
+    results = ParallelExecutor(2).execute(
+        [
+            ExecutionJob(10, valid, mode="statevector"),
+            ExecutionJob(11, invalid, mode="statevector"),
+            ExecutionJob(12, valid, mode="statevector"),
+        ],
+        backend="cpu.statevector",
+    )
+
+    assert [result.status for result in results] == ["completed", "error", "completed"]
+    assert results[1].output is None
+    assert "outside" in results[1].error
+
+
+def test_parallel_rejects_duplicate_job_ids_before_execution():
+    from pyquosep.parallel import ExecutionJob, ParallelExecutor
+
+    circuit = Circuit(1)
+    jobs = [
+        ExecutionJob(7, circuit, mode="statevector"),
+        ExecutionJob(7, circuit, mode="statevector"),
+    ]
+    with pytest.raises(ValueError, match="duplicate job identifier"):
+        ParallelExecutor(2).execute(jobs, backend="cpu.statevector")
+
+
+def test_parallel_cancellation_is_cooperative_and_shared():
+    from pyquosep.parallel import CancellationToken, ExecutionJob, ParallelExecutor
+
+    token = CancellationToken()
+    token.cancel()
+    assert token.is_cancelled
+
+    circuit = Circuit(1)
+    results = ParallelExecutor(2).execute(
+        [ExecutionJob(1, circuit, mode="statevector")],
+        backend="cpu.statevector",
+        cancellation=token,
+    )
+    assert results[0].status == "cancelled"
+    assert results[0].output is None
+
+
+def test_parallel_validates_worker_count_backend_and_job_request():
+    from pyquosep.parallel import ExecutionJob, ParallelExecutor
+
+    with pytest.raises(ValueError, match="greater than zero"):
+        ParallelExecutor(0)
+
+    with pytest.raises(ValueError, match="backend must be"):
+        ParallelExecutor(1).execute([], backend="auto")
+
+    with pytest.raises(ValueError, match="shots is required"):
+        ExecutionJob(1, Circuit(1), mode="shots")
