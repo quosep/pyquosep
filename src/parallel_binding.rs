@@ -6,7 +6,7 @@ use quosep_parallel::{
 };
 use quosep_qci::Circuit;
 use quosep_qsim::{
-    ExecutionMode, ExecutionOutput, ExecutionRequest, ShotOutput, SimulationError,
+    ExecutionMode, ExecutionOutput, ExecutionRequest, ShotOutput,
     SimulationResult, StateVectorBackend, StabilizerBackend,
 };
 use std::sync::Arc;
