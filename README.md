@@ -26,7 +26,8 @@ maturin develop --release
 ## Example
 
 ```python
-from pyquosep import Circuit, run_statevector, run_trajectory, run_stabilizer
+from pyquosep.qci import Circuit
+from pyquosep.qsim import run_statevector, run_trajectory, run_stabilizer
 
 # Build a Bell circuit using the QCI 1.0 operation model.
 circuit = Circuit(num_qubits=2, num_clbits=1)
@@ -54,6 +55,15 @@ unitary.add_gate("X", [1], controls=[(0, True)])
 # Each amplitude is returned as a (real, imaginary) pair.
 state = run_statevector(unitary)
 ```
+
+## API namespaces
+
+Component APIs are grouped by their owning Quosep subsystem:
+
+- `pyquosep.qci`: circuit representation and validation (`Circuit`).
+- `pyquosep.qsim`: execution functions (`run_statevector`, `run_trajectory`, `run_stabilizer`).
+- `pyquosep.qplanner`: execution planning (`plan_execution`, `ExecutionPlan`, `CircuitProfile`).
+- `pyquosep`: package-wide metadata such as `__version__`; component APIs are not re-exported from the root.
 
 ## API
 
@@ -84,7 +94,8 @@ Backend choice is explicit in these low-level execution functions. They do not s
 Use QPlanner when you want Quosep to check compatibility and explain a backend choice before execution:
 
 ```python
-from pyquosep import Circuit, plan_execution
+from pyquosep.qci import Circuit
+from pyquosep.qplanner import plan_execution
 
 circuit = Circuit(2, 1)
 circuit.add_gate("H", [0])
