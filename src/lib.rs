@@ -62,10 +62,12 @@ impl PyCircuit {
         Ok(())
     }
 
+    #[pyo3(signature = (qubit, target, op_id=None))]
     fn measure(&mut self, qubit: u32, target: u32, op_id: Option<String>) {
         self.inner.operations.push(Operation::Measure { qubit, target, op_id });
     }
 
+    #[pyo3(signature = (qubit, op_id=None))]
     fn reset(&mut self, qubit: u32, op_id: Option<String>) {
         self.inner.operations.push(Operation::Reset { qubit, op_id });
     }
