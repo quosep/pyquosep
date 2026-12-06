@@ -97,7 +97,7 @@ fn outcome_name(outcome: &OracleOutcome) -> String {
     match outcome {
         OracleOutcome::Fail => "fail".to_owned(),
         OracleOutcome::Pass => "pass".to_owned(),
-        OracleOutcome::Inconclusive { reason } => format!("inconclusive: {reason}"),
+        OracleOutcome::Inconclusive { reason } => format!("inconclusive:{reason}"),
     }
 }
 
