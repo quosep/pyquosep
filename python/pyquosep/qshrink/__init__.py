@@ -2,12 +2,16 @@
 
 from .._native import (
     CausalCone,
+    FINGERPRINT_VERSION,
+    QPROOF_CATALOG_SOURCE_REVISION,
+    SHRINK_ALGORITHM_VERSION,
     CausalConeOutputs,
     ProofRewriteCandidate,
     ProofRewriteScan,
     ShrinkResult,
     ShrinkTraceEntry,
     analyze_causal_cone,
+    circuit_fingerprint,
     proof_rewrite_candidates,
     shrink,
     shrink_with_causal_cone,
@@ -15,12 +19,16 @@ from .._native import (
 
 __all__ = [
     "CausalCone",
+    "FINGERPRINT_VERSION",
+    "QPROOF_CATALOG_SOURCE_REVISION",
+    "SHRINK_ALGORITHM_VERSION",
     "CausalConeOutputs",
     "ProofRewriteCandidate",
     "ProofRewriteScan",
     "ShrinkResult",
     "ShrinkTraceEntry",
     "analyze_causal_cone",
+    "circuit_fingerprint",
     "proof_rewrite_candidates",
     "shrink",
     "shrink_with_causal_cone",
