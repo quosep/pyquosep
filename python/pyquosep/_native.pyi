@@ -85,6 +85,20 @@ def plan_execution(
     output: str = ...,
 ) -> ExecutionPlan: ...
 
+class OracleMetadata:
+    def __init__(
+        self,
+        id: str,
+        version: str,
+        configuration_fingerprint: Optional[bytes] = ...,
+    ) -> None: ...
+    @property
+    def id(self) -> str: ...
+    @property
+    def version(self) -> str: ...
+    @property
+    def configuration_fingerprint(self) -> Optional[bytes]: ...
+
 class ShrinkResult:
     @property
     def circuit(self) -> Circuit: ...
@@ -141,6 +155,7 @@ def shrink(
     unused_qubit_removal: bool = ...,
     proof_rewrites: bool = ...,
     trace: bool = ...,
+    oracle_metadata: Optional[OracleMetadata] = ...,
 ) -> ShrinkResult: ...
 
 def shrink_with_causal_cone(
