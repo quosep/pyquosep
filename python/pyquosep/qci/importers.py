@@ -70,9 +70,9 @@ def from_qiskit(quantum_circuit: Any) -> Circuit:
 
     result = Circuit(len(quantum_circuit.qubits), len(quantum_circuit.clbits))
     for index, instruction in enumerate(quantum_circuit.data):
-        operation = getattr(instruction, "operation", instruction[0])
-        qargs = getattr(instruction, "qubits", instruction[1])
-        cargs = getattr(instruction, "clbits", instruction[2])
+        operation = instruction.operation if hasattr(instruction, "operation") else instruction[0]
+        qargs = instruction.qubits if hasattr(instruction, "qubits") else instruction[1]
+        cargs = instruction.clbits if hasattr(instruction, "clbits") else instruction[2]
         name = str(operation.name).lower()
 
         if getattr(operation, "condition", None) is not None:
