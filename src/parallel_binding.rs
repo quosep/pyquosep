@@ -191,7 +191,7 @@ impl PyParallelExecutor {
                 ExecutionJob::new(JobId::new(*id), circuit, *request)
             })
             .collect();
-        let cancellation = cancellation.map(|token| token.borrow(py).inner.clone());
+        let cancellation = cancellation.map(|token| (*token.borrow(py)).inner.clone());
         let cancellation_ref = cancellation.as_deref();
 
         let results = match backend {
