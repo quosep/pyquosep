@@ -4,6 +4,7 @@ import pytest
 
 from pyquosep.qci import Circuit
 from pyquosep.qsim import run_stabilizer, run_statevector, run_trajectory
+from pyquosep.qplanner import plan_execution
 
 
 def test_bell_state_uses_qci_gate_semantics():
@@ -64,10 +65,7 @@ def test_unknown_gate_is_rejected():
         circuit.add_gate("TOFFOLI", [0])
 
 
-
 def test_planner_selects_statevector_for_statevector_mode():
-    from pyquosep.qplanner import plan_execution
-
     circuit = Circuit(1)
     circuit.add_gate("H", [0])
 
@@ -85,8 +83,6 @@ def test_planner_selects_statevector_for_statevector_mode():
 
 
 def test_planner_prefers_stabilizer_then_falls_back_for_non_clifford():
-    from pyquosep.qplanner import plan_execution
-
     clifford = Circuit(2)
     clifford.add_gate("H", [0])
     clifford.add_gate("CZ", [0, 1])
@@ -107,8 +103,6 @@ def test_planner_prefers_stabilizer_then_falls_back_for_non_clifford():
 
 
 def test_planner_explicit_backend_never_falls_back():
-    from pyquosep.qplanner import plan_execution
-
     circuit = Circuit(1)
     circuit.add_gate("T", [0])
 
@@ -117,8 +111,6 @@ def test_planner_explicit_backend_never_falls_back():
 
 
 def test_planner_preserves_shot_request_shape_and_seed():
-    from pyquosep.qplanner import plan_execution
-
     circuit = Circuit(1, 1)
     circuit.measure(0, 0)
 
@@ -139,8 +131,6 @@ def test_planner_preserves_shot_request_shape_and_seed():
 
 
 def test_planner_rejects_ambiguous_or_invalid_requests():
-    from pyquosep.qplanner import plan_execution
-
     circuit = Circuit(1)
 
     with pytest.raises(ValueError, match="shots is required"):
@@ -151,7 +141,6 @@ def test_planner_rejects_ambiguous_or_invalid_requests():
 
     with pytest.raises(ValueError, match="invalid backend identifier"):
         plan_execution(circuit, backend="not-a-namespaced-id")
-
 
 
 def test_component_apis_are_not_reexported_from_package_root():
