@@ -207,3 +207,60 @@ def test_qshrink_rejects_invalid_time_budget():
 
     with pytest.raises(ValueError, match="finite and non-negative"):
         shrink(Circuit(1), lambda candidate: "fail", wall_time_limit_seconds=-1)
+
+
+def test_qshrink_proof_rewrite_scan_returns_catalog_candidates():
+    from pyquosep.qshrink import proof_rewrite_candidates
+
+    circuit = Circuit(1)
+    circuit.add_gate("X", [0])
+    circuit.add_gate("X", [0])
+
+    scan = proof_rewrite_candidates(circuit)
+
+    assert scan.context_status == "verified"
+    assert len(scan.candidates) == 1
+    candidate = scan.candidates[0]
+    assert candidate.source_indices == [0, 1]
+    assert candidate.rule_id == "PauliXInvolution"
+    assert candidate.rule_version == 1
+    assert candidate.theorem_ref
+    assert candidate.context_theorem_ref
+    assert candidate.replacement.operation_count == 1
+
+
+def test_qshrink_proof_rewrite_scan_reports_unsupported_context():
+    from pyquosep.qshrink import proof_rewrite_candidates
+
+    circuit = Circuit(1, 1)
+    circuit.measure(0, 0)
+
+    scan = proof_rewrite_candidates(circuit)
+
+    assert scan.context_status == "unavailable"
+    assert scan.candidates == []
+
+
+def test_qshrink_causal_cone_analysis_and_reduction():
+    from pyquosep.qshrink import CausalConeOutputs, analyze_causal_cone
+
+    circuit = Circuit(2)
+    circuit.add_gate("H", [0])
+    circuit.add_gate("X", [1])
+
+    cone = analyze_causal_cone(circuit, CausalConeOutputs(qubits=[0]))
+
+    assert cone.complete is True
+    assert cone.operations == [0]
+    assert cone.qubits == [0]
+    assert cone.clbits == []
+    assert cone.contains_operation(0)
+    assert not cone.contains_operation(1)
+    assert cone.reduced_circuit(circuit).operation_count == 1
+
+
+def test_qshrink_causal_cone_validates_output_indices():
+    from pyquosep.qshrink import CausalConeOutputs, analyze_causal_cone
+
+    with pytest.raises(ValueError, match="outside"):
+        analyze_causal_cone(Circuit(1), CausalConeOutputs(qubits=[1]))
