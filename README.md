@@ -391,8 +391,12 @@ from pyquosep.qci import from_qiskit
 qci_circuit = from_qiskit(quantum_circuit)
 ```
 
-`Circuit.to_dict()` returns a JSON-compatible representation, and
-`circuit_from_dict()` reconstructs and validates it.
+`Circuit.to_dict()` returns a JSON-compatible representation including the QCI
+IR version and required/optional feature metadata. `circuit_from_dict()` delegates
+deserialization and semantic validation to the native QCI implementation; the
+Python layer does not maintain a second operation parser. Qiskit-specific gate
+aliases are translated at the adapter boundary, while operand arity, parameter
+counts, and circuit invariants are checked by QCI.
 
 ## pytest failure shrinking
 
