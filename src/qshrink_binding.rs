@@ -438,7 +438,7 @@ fn shrink_with_causal_cone(
     run_shrink(
         py, &(*circuit).inner, oracle, max_oracle_calls, wall_time_limit_seconds,
         inconclusive_retries, operation_deletion, unused_qubit_removal,
-        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| (*metadata).inner.clone()), Some(&(*outputs).inner),
+        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| (**metadata).inner.clone()), Some(&(*outputs).inner),
     )
 }
 
