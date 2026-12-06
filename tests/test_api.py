@@ -259,6 +259,35 @@ def test_qshrink_causal_cone_analysis_and_reduction():
     assert cone.reduced_circuit(circuit).operation_count == 1
 
 
+def test_qshrink_shrink_with_causal_cone_calls_existing_rust_api():
+    from pyquosep.qshrink import CausalConeOutputs, shrink_with_causal_cone
+
+    circuit = Circuit(2)
+    circuit.add_gate("H", [0])
+    circuit.add_gate("X", [1])
+
+    result = shrink_with_causal_cone(
+        circuit,
+        CausalConeOutputs(qubits=[0]),
+        lambda candidate: "fail" if candidate.operation_count >= 1 else "pass",
+    )
+
+    assert result.status == "one_minimal"
+    assert result.final_operation_count == 1
+    assert result.trace[0].reduction == "baseline"
+    assert any(entry.reduction == "causal_cone" and entry.accepted for entry in result.trace)
+
+
+def test_qshrink_shrink_with_causal_cone_propagates_oracle_exception():
+    from pyquosep.qshrink import CausalConeOutputs, shrink_with_causal_cone
+
+    def oracle(candidate):
+        raise RuntimeError("cone oracle failure")
+
+    with pytest.raises(RuntimeError, match="cone oracle failure"):
+        shrink_with_causal_cone(Circuit(1), CausalConeOutputs(qubits=[0]), oracle)
+
+
 def test_qshrink_causal_cone_validates_output_indices():
     from pyquosep.qshrink import CausalConeOutputs, analyze_causal_cone
 
