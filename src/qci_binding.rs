@@ -1,5 +1,5 @@
 use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
+use pyo3::prelude::*;\nuse pyo3::types::{PyDict, PyList};
 use quosep_qci::{Circuit as QciCircuit, Control, Gate, GateOperation, Operation, Parameter};
 
 #[pyclass(name = "Circuit")]
@@ -79,6 +79,46 @@ impl PyCircuit {
 
     fn validate(&self) -> PyResult<()> {
         self.inner.validate().map_err(|error| PyValueError::new_err(error.to_string()))
+    }
+
+    /// Return a stable, JSON-compatible representation of this QCI circuit.
+    fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let result = PyDict::new(py);
+        result.set_item("num_qubits", self.inner.num_qubits)?;
+        result.set_item("num_clbits", self.inner.num_clbits)?;
+        let operations = PyList::empty(py);
+        for operation in &self.inner.operations {
+            let item = PyDict::new(py);
+            match operation {
+                Operation::Gate(gate) => {
+                    item.set_item("kind", "gate")?;
+                    item.set_item("gate", format!("{:?}", gate.gate).to_ascii_uppercase())?;
+                    item.set_item("targets", &gate.targets)?;
+                    item.set_item("params", gate.params.iter().map(|parameter| parameter.value).collect::<Vec<_>>())?;
+                    item.set_item("controls", gate.controls.iter().map(|control| (control.qubit, control.value)).collect::<Vec<_>>())?;
+                    item.set_item("op_id", &gate.op_id)?;
+                }
+                Operation::Measure { qubit, target, op_id } => {
+                    item.set_item("kind", "measure")?;
+                    item.set_item("qubit", qubit)?;
+                    item.set_item("target", target)?;
+                    item.set_item("op_id", op_id)?;
+                }
+                Operation::Reset { qubit, op_id } => {
+                    item.set_item("kind", "reset")?;
+                    item.set_item("qubit", qubit)?;
+                    item.set_item("op_id", op_id)?;
+                }
+                Operation::Barrier { qubits, op_id } => {
+                    item.set_item("kind", "barrier")?;
+                    item.set_item("qubits", qubits)?;
+                    item.set_item("op_id", op_id)?;
+                }
+            }
+            operations.append(item)?;
+        }
+        result.set_item("operations", operations)?;
+        Ok(result.unbind())
     }
 }
 
