@@ -71,6 +71,7 @@ pub(crate) struct PyShrinkResult {
     proof_catalog_revision: Option<String>,
     proof_catalog_source_revision: Option<String>,
     trace: Vec<PyShrinkTraceEntry>,
+    oracle_metadata: Option<PyOracleMetadata>,
 }
 
 #[pymethods]
@@ -121,6 +122,8 @@ impl PyShrinkResult {
     }
     #[getter]
     fn trace(&self) -> Vec<PyShrinkTraceEntry> { self.trace.clone() }
+    #[getter]
+    fn oracle_metadata(&self) -> Option<PyOracleMetadata> { self.oracle_metadata.clone() }
 }
 
 
@@ -339,6 +342,7 @@ fn run_shrink(
     }
 
     let trace = result.trace.iter().map(trace_entry_from_qshrink).collect();
+    let oracle_metadata = result.config.oracle_metadata.map(|inner| PyOracleMetadata { inner });
     let proof_context_status = result.proof_context_status.map(proof_context_status_name).map(str::to_owned);
     let proof_catalog_revision = result.proof_catalog_revision.map(str::to_owned);
     let proof_catalog_source_revision = result.proof_catalog_source_revision.map(str::to_owned);
@@ -366,6 +370,7 @@ fn run_shrink(
         proof_catalog_revision,
         proof_catalog_source_revision,
         trace,
+        oracle_metadata,
     })
 }
 
