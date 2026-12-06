@@ -2,7 +2,8 @@ import math
 
 import pytest
 
-from pyquosep import Circuit, run_stabilizer, run_statevector, run_trajectory
+from pyquosep.qci import Circuit
+from pyquosep.qsim import run_stabilizer, run_statevector, run_trajectory
 
 
 def test_bell_state_uses_qci_gate_semantics():
@@ -65,7 +66,7 @@ def test_unknown_gate_is_rejected():
 
 
 def test_planner_selects_statevector_for_statevector_mode():
-    from pyquosep import plan_execution
+    from pyquosep.qplanner import plan_execution
 
     circuit = Circuit(1)
     circuit.add_gate("H", [0])
@@ -84,7 +85,7 @@ def test_planner_selects_statevector_for_statevector_mode():
 
 
 def test_planner_prefers_stabilizer_then_falls_back_for_non_clifford():
-    from pyquosep import plan_execution
+    from pyquosep.qplanner import plan_execution
 
     clifford = Circuit(2)
     clifford.add_gate("H", [0])
@@ -106,7 +107,7 @@ def test_planner_prefers_stabilizer_then_falls_back_for_non_clifford():
 
 
 def test_planner_explicit_backend_never_falls_back():
-    from pyquosep import plan_execution
+    from pyquosep.qplanner import plan_execution
 
     circuit = Circuit(1)
     circuit.add_gate("T", [0])
@@ -116,7 +117,7 @@ def test_planner_explicit_backend_never_falls_back():
 
 
 def test_planner_preserves_shot_request_shape_and_seed():
-    from pyquosep import plan_execution
+    from pyquosep.qplanner import plan_execution
 
     circuit = Circuit(1, 1)
     circuit.measure(0, 0)
@@ -138,7 +139,7 @@ def test_planner_preserves_shot_request_shape_and_seed():
 
 
 def test_planner_rejects_ambiguous_or_invalid_requests():
-    from pyquosep import plan_execution
+    from pyquosep.qplanner import plan_execution
 
     circuit = Circuit(1)
 
