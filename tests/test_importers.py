@@ -1,6 +1,6 @@
 import pytest
 
-from pyquosep.qci import Circuit, circuit_from_dict, from_openqasm3, from_qiskit
+from pyquosep.qci import Circuit, circuit_from_dict, from_openqasm3, from_qiskit, to_openqasm3
 
 
 def test_native_circuit_dictionary_round_trip():
@@ -59,7 +59,6 @@ def test_from_qiskit_rejects_unsupported_operations():
 
 
 def test_from_openqasm3_imports_bell_circuit():
-    pytest.importorskip("qiskit")
     source = """
     OPENQASM 3.0;
     include "stdgates.inc";
@@ -81,3 +80,49 @@ def test_from_openqasm3_imports_bell_circuit():
 def test_openqasm3_rejects_non_string_input():
     with pytest.raises(TypeError, match="source must be a string"):
         from_openqasm3(None)
+
+
+def test_openqasm3_layer_handles_controls_angles_reset_and_barriers():
+    source = """
+    OPENQASM 3.0;
+    include "stdgates.inc";
+    qubit[3] q;
+    bit[1] c;
+    h q[0];
+    ctrl(2) @ x q[0], q[1], q[2];
+    negctrl @ rz(2 * pi / 3) q[1], q[2];
+    c[0] = measure q[2];
+    reset q[1];
+    barrier q;
+    """
+    circuit = from_openqasm3(source)
+    operations = circuit.to_dict()["operations"]
+
+    assert circuit.num_qubits == 3
+    assert circuit.num_clbits == 1
+    assert operations[1]["controls"] == [(0, True), (1, True)]
+    assert operations[2]["controls"] == [(1, False)]
+    assert abs(operations[2]["params"][0] - (2 * 3.141592653589793 / 3)) < 1e-12
+    assert operations[4]["kind"] == "reset"
+    assert operations[5]["kind"] == "barrier"
+
+
+def test_openqasm3_export_import_round_trip():
+    circuit = Circuit(3, 1)
+    circuit.add_gate("H", [0])
+    circuit.add_gate("X", [2], controls=[(0, True), (1, False)])
+    circuit.add_gate("RZ", [2], params=[0.75], controls=[(1, False)])
+    circuit.measure(2, 0)
+    circuit.reset(1)
+    circuit.barrier([0, 1, 2])
+
+    source = to_openqasm3(circuit)
+    restored = from_openqasm3(source)
+
+    assert restored.to_dict() == circuit.to_dict()
+
+
+def test_openqasm3_rejects_unsupported_dynamic_control_flow():
+    source = "OPENQASM 3.0; qubit q; bit c; if (c) { x q; }"
+    with pytest.raises(ValueError, match="unsupported"):
+        from_openqasm3(source)
