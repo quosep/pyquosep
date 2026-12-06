@@ -13,6 +13,10 @@ class CircuitImportError(ValueError):
     """Raised when an external circuit cannot be represented by QCI."""
 
 
+class CircuitExportError(ValueError):
+    """Raised when a QCI circuit cannot be represented by an external format."""
+
+
 _GATE_NAMES = {
     "id": "I",
     "i": "I",
@@ -126,7 +130,8 @@ def to_openqasm3(circuit: Circuit) -> str:
     try:
         return _to_openqasm3(circuit)
     except ValueError as error:
-        raise CircuitImportError(str(error)) from error
+        raise CircuitExportError(str(error)) from error
+
 
 def circuit_from_dict(data: dict) -> Circuit:
     """Reconstruct a QCI Circuit from the JSON-compatible Circuit.to_dict()."""
@@ -158,4 +163,4 @@ def circuit_from_dict(data: dict) -> Circuit:
     return result
 
 
-__all__ = ["CircuitImportError", "circuit_from_dict", "from_openqasm3", "from_qiskit", "to_openqasm3"]
+__all__ = ["CircuitExportError", "CircuitImportError", "circuit_from_dict", "from_openqasm3", "from_qiskit", "to_openqasm3"]
