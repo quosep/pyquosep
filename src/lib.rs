@@ -1,3 +1,5 @@
+mod qshrink_binding;
+
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use quosep_qci::{
@@ -354,5 +356,6 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(run_statevector, module)?)?;
     module.add_function(wrap_pyfunction!(run_trajectory, module)?)?;
     module.add_function(wrap_pyfunction!(run_stabilizer, module)?)?;
+    qshrink_binding::register(module)?;
     Ok(())
 }
