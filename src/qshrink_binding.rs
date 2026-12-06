@@ -401,9 +401,9 @@ fn shrink(
     oracle_metadata: Option<PyRef<'_, PyOracleMetadata>>,
 ) -> PyResult<PyShrinkResult> {
     run_shrink(
-        py, &circuit.inner, oracle, max_oracle_calls, wall_time_limit_seconds,
+        py, &(*circuit).inner, oracle, max_oracle_calls, wall_time_limit_seconds,
         inconclusive_retries, operation_deletion, unused_qubit_removal,
-        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| metadata.inner.clone()), None,
+        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| (*metadata).inner.clone()), None,
     )
 }
 
@@ -436,9 +436,9 @@ fn shrink_with_causal_cone(
     oracle_metadata: Option<PyRef<'_, PyOracleMetadata>>,
 ) -> PyResult<PyShrinkResult> {
     run_shrink(
-        py, &circuit.inner, oracle, max_oracle_calls, wall_time_limit_seconds,
+        py, &(*circuit).inner, oracle, max_oracle_calls, wall_time_limit_seconds,
         inconclusive_retries, operation_deletion, unused_qubit_removal,
-        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| metadata.inner.clone()), Some(&outputs.inner),
+        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| (*metadata).inner.clone()), Some(&(*outputs).inner),
     )
 }
 
@@ -500,19 +500,19 @@ impl PyCausalCone {
     }
 
     fn shared_operations(&self, other: PyRef<'_, PyCausalCone>) -> Vec<usize> {
-        self.inner.shared_operations(&other.inner)
+        self.inner.shared_operations(&(*other).inner)
     }
 
     fn intersects(&self, other: PyRef<'_, PyCausalCone>) -> bool {
-        self.inner.intersects(&other.inner)
+        self.inner.intersects(&(*other).inner)
     }
 
     fn union(&self, other: PyRef<'_, PyCausalCone>) -> Self {
-        Self { inner: self.inner.union(&other.inner) }
+        Self { inner: self.inner.union(&(*other).inner) }
     }
 
     fn reduced_circuit(&self, circuit: PyRef<'_, PyCircuit>) -> PyCircuit {
-        PyCircuit { inner: self.inner.reduced_circuit(&circuit.inner) }
+        PyCircuit { inner: self.inner.reduced_circuit(&(*circuit).inner) }
     }
 }
 
@@ -566,7 +566,7 @@ impl PyProofRewriteScan {
 
 #[pyfunction]
 fn circuit_fingerprint(circuit: PyRef<'_, PyCircuit>) -> String {
-    fingerprint_hex(&quosep_qshrink::circuit_fingerprint(&circuit.inner))
+    fingerprint_hex(&quosep_qshrink::circuit_fingerprint(&(*circuit).inner))
 }
 
 #[pyfunction]
@@ -575,8 +575,8 @@ fn analyze_causal_cone(
     outputs: PyRef<'_, PyCausalConeOutputs>,
 ) -> PyResult<PyCausalCone> {
     let cone = quosep_qshrink::causal::analyze_causal_cone(
-        &circuit.inner,
-        &outputs.inner,
+        &(*circuit).inner,
+        &(*outputs).inner,
     )
     .map_err(|error| PyValueError::new_err(error.to_string()))?;
     Ok(PyCausalCone { inner: cone })
@@ -586,11 +586,11 @@ fn analyze_causal_cone(
 fn proof_rewrite_candidates(
     circuit: PyRef<'_, PyCircuit>,
 ) -> PyResult<PyProofRewriteScan> {
-    let scan = quosep_qshrink::proof_rewrite_candidates(&circuit.inner)
+    let scan = quosep_qshrink::proof_rewrite_candidates(&(*circuit).inner)
         .map_err(|error| PyValueError::new_err(error.to_string()))?;
 
     let candidates = scan.candidates.into_iter().map(|candidate| {
-        let mut replacement = QciCircuit::new(circuit.inner.num_qubits);
+        let mut replacement = QciCircuit::new((*circuit).inner.num_qubits);
         replacement.operations = candidate.replacement.into_iter()
             .map(Operation::Gate)
             .collect();
