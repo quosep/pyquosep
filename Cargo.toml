@@ -14,6 +14,7 @@ crate-type = ["cdylib"]
 [dependencies]
 pyo3 = { version = "0.29.3", features = ["extension-module"] }
 quosep-qci = { git = "https://github.com/quosep/qci", rev = "58230c4e90c189a62f125ded9116c4f4eea54140" }
+quosep-openqasm3-layer = { git = "https://github.com/quosep/openqasm3-layer", rev = "0ebbbe81143f5a0d2b00cd412476d0b6c38307bf" }
 quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "b62c496c02452ece42db77589fecb08f0cb7e66d" }
 quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "7e00c630ce807e08b3da5af53b07601b8bf54f0c" }
 quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "02a8bef32bda9e2e401fb61280217816ff2b490d" }
