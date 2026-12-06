@@ -347,3 +347,69 @@ Cancellation is cooperative: it prevents jobs that have not started from
 being dispatched, but does not interrupt a QSim execution already in progress.
 The batch releases Python's GIL while Rust worker threads execute. Python
 callbacks are intentionally not accepted by this API.
+
+## External circuit import
+
+Install the optional Qiskit importer (including its OpenQASM 3 parser) with:
+
+```bash
+python -m pip install "pyquosep[qiskit]"
+```
+
+Both import functions return the existing native QCI `Circuit` type:
+
+```python
+from pyquosep.qci import from_openqasm3, from_qiskit
+
+qasm_circuit = from_openqasm3("""
+OPENQASM 3.0;
+include "stdgates.inc";
+qubit[2] q;
+h q[0];
+cx q[0], q[1];
+""")
+
+# Or convert an existing qiskit.QuantumCircuit:
+qci_circuit = from_qiskit(quantum_circuit)
+```
+
+The importer maps Qiskit's supported single-qubit gates, rotations, CX-family
+controlled-X gates (including negative control states), CZ, SWAP, measurement,
+reset, and barrier operations. Unsupported instructions, classical conditions,
+symbolic parameters, and non-zero global phase are rejected rather than
+silently discarded. OpenQASM 3 parsing is performed by Qiskit's optional
+`qasm3` importer; the resulting circuit is then checked against QCI semantics.
+
+`Circuit.to_dict()` returns a JSON-compatible representation, and
+`circuit_from_dict()` reconstructs and validates it.
+
+## pytest failure shrinking
+
+Install pytest support with:
+
+```bash
+python -m pip install "pyquosep[pytest]"
+```
+
+Register a circuit and a failure oracle in a test using the
+`qci_regression` fixture:
+
+```python
+def test_backend_regression(qci_regression):
+    circuit = make_circuit()
+
+    def failure_oracle(candidate):
+        # Re-run the condition that distinguishes the original failure.
+        return "fail" if reproduces_failure(candidate) else "pass"
+
+    qci_regression(circuit, failure_oracle, name="backend-regression")
+    run_the_tested_workflow(circuit)
+```
+
+When the test fails, the plugin runs the existing QShrink implementation
+with the registered oracle and writes a versioned `.qci.json` artifact
+containing the minimized circuit, fingerprints, shrink status, and oracle
+call count. The oracle must be deterministic enough to distinguish
+`"fail"`, `"pass"`, and optional inconclusive outcomes. Shrinking is
+explicitly opt-in per test; the plugin does not guess how to reconstruct a
+test's failure condition.
