@@ -1,5 +1,12 @@
-"""QCI circuit representation and validation API."""
+"""QCI circuit representation, validation, and external-format adapters."""
 
 from .._native import Circuit
+from .importers import CircuitImportError, circuit_from_dict, from_openqasm3, from_qiskit
 
-__all__ = ["Circuit"]
+__all__ = [
+    "Circuit",
+    "CircuitImportError",
+    "circuit_from_dict",
+    "from_openqasm3",
+    "from_qiskit",
+]
