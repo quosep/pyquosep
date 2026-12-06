@@ -17,9 +17,9 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-qiskit = ["qiskit[qasm3-import]>=1.2"]
+qiskit = ["qiskit>=1.2,<2"]
 pytest = ["pytest>=7"]
-test = ["pytest>=7", "qiskit[qasm3-import]>=1.2"]
+test = ["pytest>=7", "qiskit>=1.2,<2"]
 
 [project.entry-points.pytest11]
 pyquosep = "pyquosep.pytest_plugin"
