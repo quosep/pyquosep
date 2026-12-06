@@ -36,5 +36,5 @@ def test_registered_circuit_fails(qci_regression):
     assert len(artifacts) == 1
     assert len(regression_tests) == 1
     payload = json.loads(artifacts[0].read_text(encoding="utf-8"))
-    assert payload["schema"] == "quosep.pyquosep.regression"
+    assert payload["schema"] == "quosep.pyquosep.regression"\n    assert payload["shrink"]["final_outcome"] == "fail"
     assert len(payload["circuit"]["operations"]) == 1
