@@ -233,3 +233,10 @@ The result also exposes the optional proof-context metadata
 `ShrinkTraceEntry` objects when `trace=True`. Each trace entry records the
 candidate fingerprint, reduction kind and details, oracle outcome, and whether
 the candidate was accepted. Set `trace=False` to avoid retaining trace entries.
+
+
+QShrink also exposes its algorithm and fingerprint versions, the pinned QProof
+catalog source revision, and `circuit_fingerprint(circuit)` for stable
+circuit identity within the declared fingerprint version. The
+`max_oracle_calls` argument accepts `None` to disable the oracle-call budget;
+a wall-time limit can still be supplied independently.
