@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, List, Tuple
 
+from .._native import from_openqasm3 as _from_openqasm3
+from .._native import to_openqasm3 as _to_openqasm3
 from . import Circuit
 
 
@@ -108,22 +110,23 @@ def from_qiskit(quantum_circuit: Any) -> Circuit:
 
 
 def from_openqasm3(source: str) -> Circuit:
-    """Parse OpenQASM 3 text with Qiskit's optional OpenQASM 3 importer."""
+    """Import the QCI-compatible OpenQASM 3 subset using openqasm3-layer."""
     if not isinstance(source, str):
         raise TypeError("source must be a string")
     try:
-        from qiskit import qasm3
-    except ImportError as error:
-        raise ImportError(
-            "from_openqasm3 requires the 'qiskit' extra: "
-            "pip install 'pyquosep[qiskit]'"
-        ) from error
-    try:
-        quantum_circuit = qasm3.loads(source)
-    except Exception as error:
-        raise CircuitImportError("failed to parse OpenQASM 3: {}".format(error)) from error
-    return from_qiskit(quantum_circuit)
+        return _from_openqasm3(source)
+    except ValueError as error:
+        raise CircuitImportError(str(error)) from error
 
+
+def to_openqasm3(circuit: Circuit) -> str:
+    """Export a QCI Circuit to canonical OpenQASM 3 using openqasm3-layer."""
+    if not isinstance(circuit, Circuit):
+        raise TypeError("circuit must be a pyquosep.qci.Circuit")
+    try:
+        return _to_openqasm3(circuit)
+    except ValueError as error:
+        raise CircuitImportError(str(error)) from error
 
 def circuit_from_dict(data: dict) -> Circuit:
     """Reconstruct a QCI Circuit from the JSON-compatible Circuit.to_dict()."""
@@ -155,4 +158,4 @@ def circuit_from_dict(data: dict) -> Circuit:
     return result
 
 
-__all__ = ["CircuitImportError", "circuit_from_dict", "from_openqasm3", "from_qiskit"]
+__all__ = ["CircuitImportError", "circuit_from_dict", "from_openqasm3", "from_qiskit", "to_openqasm3"]
