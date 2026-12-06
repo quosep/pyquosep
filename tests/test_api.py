@@ -383,3 +383,82 @@ def test_qshrink_accepts_and_validates_oracle_metadata():
 
     with pytest.raises(ValueError, match="exactly 32 bytes"):
         OracleMetadata("suite", "1", configuration_fingerprint=b"short")
+
+
+def test_qreport_renders_structured_report_to_all_formats():
+    from pyquosep.qreport import (
+        Report,
+        ReportProvenance,
+        Section,
+        Table,
+        render_csv,
+        render_html,
+        render_json,
+        render_latex,
+    )
+
+    report = Report(
+        "Experiment & results",
+        authors=["Researcher"],
+        abstract_text="A reproducible sample.",
+    )
+    section = Section("Execution summary")
+    section.add_paragraph("The circuit completed.")
+    section.add_bullet_list(["Statevector", "Seeded trajectory"])
+    section.add_table(Table(["Metric", "Value"], [["Qubits", "2"]]))
+    report.add_section(section)
+    report.set_provenance(
+        ReportProvenance(
+            quosep_version="0.1.0",
+            random_seed=23,
+            component_revisions=[("QCI", "revision")],
+        )
+    )
+
+    latex = render_latex(report)
+    html = render_html(report)
+    document = render_json(report)
+    csv = render_csv(report)
+
+    assert r"Experiment \& results" in latex
+    assert "Execution summary" in html
+    assert "Experiment &amp; results" in html
+    assert '"schema": "quosep.qreport"' in document
+    assert '"schema_version": 1' in document
+    assert "Statevector" in csv
+    assert report.section_count == 1
+    assert report.has_provenance
+
+
+def test_qreport_builds_structural_report_from_qci_circuit():
+    from pyquosep.qreport import analyze_circuit, circuit_report, render_latex
+
+    circuit = Circuit(2)
+    circuit.add_gate("H", [0])
+    circuit.add_gate("X", [1], controls=[(0, True)])
+
+    metrics = analyze_circuit(circuit)
+    assert metrics.num_qubits == 2
+    assert metrics.operation_count == 2
+    assert metrics.gate_count == 2
+    assert metrics.circuit_depth == 2
+    assert metrics.critical_path_operation_indices == [0, 1]
+    assert metrics.per_qubit_operation_counts == [2, 1]
+
+    report = circuit_report(circuit)
+    latex = render_latex(report)
+    assert report.title == "Quosep circuit structure report"
+    assert "Circuit summary" in latex
+    assert "Gate distribution" in latex
+
+
+def test_qreport_validates_latex_configuration_and_circuit_input():
+    from pyquosep.qreport import Report, analyze_circuit, render_latex
+
+    with pytest.raises(ValueError, match="notation must be"):
+        render_latex(Report("Test"), notation="unsupported")
+
+    invalid = Circuit(1)
+    invalid.add_gate("X", [1])
+    with pytest.raises(ValueError, match="invalid QCI circuit"):
+        analyze_circuit(invalid)
