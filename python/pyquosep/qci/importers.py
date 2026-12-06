@@ -98,7 +98,7 @@ def from_qiskit(quantum_circuit: Any) -> Circuit:
             result.reset(qubits[0])
         elif name == "barrier":
             result.barrier(qubits)
-        elif name in ("cx", "ccx", "mcx") or int(getattr(operation, "num_ctrl_qubits", 0) or 0):
+        elif int(getattr(operation, "num_ctrl_qubits", 0) or 0):
             gate, targets, controls, params = _controlled_gate(operation, qubits)
             result.add_gate(gate, targets, params=params or None, controls=controls)
         else:
