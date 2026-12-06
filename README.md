@@ -205,3 +205,11 @@ when the whole circuit is outside the currently formalized QProof context.
 Causal-cone analysis is conservative and returns the operation indices and
 wires in the backward dependency closure. Its reduced circuit is only a
 candidate: run the same failure oracle before treating it as a valid reduction.
+
+
+The result also exposes the optional proof-context metadata
+(`proof_context_status`, `proof_catalog_revision`,
+`proof_catalog_source_revision`) and a `trace` list of
+`ShrinkTraceEntry` objects when `trace=True`. Each trace entry records the
+candidate fingerprint, reduction kind and details, oracle outcome, and whether
+the candidate was accepted. Set `trace=False` to avoid retaining trace entries.
