@@ -264,3 +264,32 @@ def test_qshrink_causal_cone_validates_output_indices():
 
     with pytest.raises(ValueError, match="outside"):
         analyze_causal_cone(Circuit(1), CausalConeOutputs(qubits=[1]))
+
+
+def test_qshrink_exposes_trace_and_proof_context_metadata():
+    from pyquosep.qshrink import shrink
+
+    circuit = Circuit(1)
+    circuit.add_gate("X", [0])
+    circuit.add_gate("X", [0])
+
+    result = shrink(
+        circuit,
+        lambda candidate: "fail",
+        operation_deletion=False,
+        unused_qubit_removal=False,
+        proof_rewrites=True,
+    )
+
+    assert result.status == "one_minimal"
+    assert result.proof_context_status == "verified"
+    assert result.proof_catalog_revision
+    assert result.proof_catalog_source_revision
+    assert result.trace
+    assert result.trace[0].reduction == "baseline"
+    assert result.trace[0].outcome == "fail"
+    assert result.trace[0].accepted is True
+    assert result.trace[0].candidate_fingerprint == result.original_fingerprint
+
+    no_trace = shrink(circuit, lambda candidate: "fail", trace=False)
+    assert no_trace.trace == []
