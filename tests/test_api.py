@@ -322,3 +322,36 @@ def test_qshrink_exposes_trace_and_proof_context_metadata():
 
     no_trace = shrink(circuit, lambda candidate: "fail", trace=False)
     assert no_trace.trace == []
+
+
+
+def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
+    from pyquosep.qshrink import (
+        FINGERPRINT_VERSION,
+        QPROOF_CATALOG_SOURCE_REVISION,
+        SHRINK_ALGORITHM_VERSION,
+        circuit_fingerprint,
+    )
+
+    circuit = Circuit(1)
+    circuit.add_gate("H", [0])
+
+    fingerprint = circuit_fingerprint(circuit)
+    assert len(fingerprint) == 64
+    assert fingerprint == circuit_fingerprint(circuit)
+    assert FINGERPRINT_VERSION > 0
+    assert SHRINK_ALGORITHM_VERSION > 0
+    assert len(QPROOF_CATALOG_SOURCE_REVISION) == 40
+
+
+def test_qshrink_allows_unlimited_oracle_call_budget():
+    from pyquosep.qshrink import shrink
+
+    circuit = Circuit(1)
+    circuit.add_gate("X", [0])
+    circuit.add_gate("Z", [0])
+
+    result = shrink(circuit, lambda candidate: "fail", max_oracle_calls=None)
+
+    assert result.status == "one_minimal"
+    assert result.oracle_calls > 0
