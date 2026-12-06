@@ -150,3 +150,60 @@ def test_component_apis_are_not_reexported_from_package_root():
     assert not hasattr(pyquosep, "Circuit")
     assert not hasattr(pyquosep, "run_statevector")
     assert not hasattr(pyquosep, "plan_execution")
+
+
+
+def test_qshrink_reduces_circuit_with_caller_owned_oracle():
+    from pyquosep.qshrink import shrink
+
+    circuit = Circuit(1)
+    circuit.add_gate("H", [0])
+    circuit.add_gate("T", [0])
+
+    calls = []
+
+    def oracle(candidate):
+        calls.append(candidate.operation_count)
+        return "fail" if candidate.operation_count >= 1 else "pass"
+
+    result = shrink(circuit, oracle)
+
+    assert result.status == "one_minimal"
+    assert result.baseline_outcome == "fail"
+    assert result.final_outcome == "fail"
+    assert result.final_operation_count == 1
+    assert result.oracle_calls == len(calls)
+    assert result.algorithm_version > 0
+    assert len(result.final_fingerprint) == 64
+
+
+def test_qshrink_preserves_inconclusive_as_distinct_outcome():
+    from pyquosep.qshrink import shrink
+
+    circuit = Circuit(1)
+    circuit.add_gate("X", [0])
+
+    result = shrink(circuit, lambda candidate: ("inconclusive", "backend unavailable"))
+
+    assert result.status == "baseline_inconclusive"
+    assert result.baseline_outcome == "inconclusive:backend unavailable"
+    assert result.termination_reason == "baseline_inconclusive"
+
+
+def test_qshrink_propagates_python_oracle_exception():
+    from pyquosep.qshrink import shrink
+
+    circuit = Circuit(1)
+
+    def oracle(candidate):
+        raise RuntimeError("oracle failure")
+
+    with pytest.raises(RuntimeError, match="oracle failure"):
+        shrink(circuit, oracle)
+
+
+def test_qshrink_rejects_invalid_time_budget():
+    from pyquosep.qshrink import shrink
+
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        shrink(Circuit(1), lambda candidate: "fail", wall_time_limit_seconds=-1)
