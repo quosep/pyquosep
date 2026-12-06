@@ -91,7 +91,7 @@ impl PyExecutionJob {
         };
         Ok(Self {
             id,
-            circuit: circuit.inner.clone(),
+            circuit: (*circuit).inner.clone(),
             request: ExecutionRequest::new(execution_mode, seed),
         })
     }
