@@ -245,8 +245,184 @@ fn shrink(
     })
 }
 
+
+
+use quosep_qci::{Circuit as QciCircuit, Operation};
+
+#[pyclass(name = "CausalConeOutputs")]
+#[derive(Clone)]
+pub(crate) struct PyCausalConeOutputs {
+    inner: quosep_qshrink::causal::CausalConeOutputs,
+}
+
+#[pymethods]
+impl PyCausalConeOutputs {
+    #[new]
+    #[pyo3(signature = (qubits=None, clbits=None))]
+    fn new(qubits: Option<Vec<u32>>, clbits: Option<Vec<u32>>) -> Self {
+        Self {
+            inner: quosep_qshrink::causal::CausalConeOutputs {
+                qubits: qubits.unwrap_or_default(),
+                clbits: clbits.unwrap_or_default(),
+            },
+        }
+    }
+
+    #[getter]
+    fn qubits(&self) -> Vec<u32> { self.inner.qubits.clone() }
+
+    #[getter]
+    fn clbits(&self) -> Vec<u32> { self.inner.clbits.clone() }
+}
+
+#[pyclass(name = "CausalCone")]
+#[derive(Clone)]
+pub(crate) struct PyCausalCone {
+    inner: quosep_qshrink::causal::CausalCone,
+}
+
+#[pymethods]
+impl PyCausalCone {
+    #[getter]
+    fn operations(&self) -> Vec<usize> { self.inner.operations.clone() }
+
+    #[getter]
+    fn qubits(&self) -> Vec<u32> { self.inner.qubits.clone() }
+
+    #[getter]
+    fn clbits(&self) -> Vec<u32> { self.inner.clbits.clone() }
+
+    #[getter]
+    fn complete(&self) -> bool { self.inner.complete }
+
+    #[getter]
+    fn limitations(&self) -> Vec<String> {
+        self.inner.limitations.iter().map(|item| format!("{item:?}")).collect()
+    }
+
+    fn contains_operation(&self, index: usize) -> bool {
+        self.inner.contains_operation(index)
+    }
+
+    fn shared_operations(&self, other: PyRef<'_, PyCausalCone>) -> Vec<usize> {
+        self.inner.shared_operations(&other.inner)
+    }
+
+    fn intersects(&self, other: PyRef<'_, PyCausalCone>) -> bool {
+        self.inner.intersects(&other.inner)
+    }
+
+    fn union(&self, other: PyRef<'_, PyCausalCone>) -> Self {
+        Self { inner: self.inner.union(&other.inner) }
+    }
+
+    fn reduced_circuit(&self, circuit: PyRef<'_, PyCircuit>) -> PyCircuit {
+        PyCircuit { inner: self.inner.reduced_circuit(&circuit.inner) }
+    }
+}
+
+#[pyclass(name = "ProofRewriteCandidate")]
+#[derive(Clone)]
+pub(crate) struct PyProofRewriteCandidate {
+    source_indices: Vec<usize>,
+    rule_id: String,
+    rule_version: u32,
+    catalog_revision: String,
+    source_revision: String,
+    theorem_ref: String,
+    context_theorem_ref: String,
+    replacement: PyCircuit,
+}
+
+#[pymethods]
+impl PyProofRewriteCandidate {
+    #[getter]
+    fn source_indices(&self) -> Vec<usize> { self.source_indices.clone() }
+    #[getter]
+    fn rule_id(&self) -> &str { &self.rule_id }
+    #[getter]
+    fn rule_version(&self) -> u32 { self.rule_version }
+    #[getter]
+    fn catalog_revision(&self) -> &str { &self.catalog_revision }
+    #[getter]
+    fn source_revision(&self) -> &str { &self.source_revision }
+    #[getter]
+    fn theorem_ref(&self) -> &str { &self.theorem_ref }
+    #[getter]
+    fn context_theorem_ref(&self) -> &str { &self.context_theorem_ref }
+    #[getter]
+    fn replacement(&self) -> PyCircuit { self.replacement.clone() }
+}
+
+#[pyclass(name = "ProofRewriteScan")]
+#[derive(Clone)]
+pub(crate) struct PyProofRewriteScan {
+    context_status: String,
+    candidates: Vec<PyProofRewriteCandidate>,
+}
+
+#[pymethods]
+impl PyProofRewriteScan {
+    #[getter]
+    fn context_status(&self) -> &str { &self.context_status }
+    #[getter]
+    fn candidates(&self) -> Vec<PyProofRewriteCandidate> { self.candidates.clone() }
+}
+
+#[pyfunction]
+fn analyze_causal_cone(
+    circuit: PyRef<'_, PyCircuit>,
+    outputs: PyRef<'_, PyCausalConeOutputs>,
+) -> PyResult<PyCausalCone> {
+    let cone = quosep_qshrink::causal::analyze_causal_cone(
+        &circuit.inner,
+        &outputs.inner,
+    )
+    .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    Ok(PyCausalCone { inner: cone })
+}
+
+#[pyfunction]
+fn proof_rewrite_candidates(
+    circuit: PyRef<'_, PyCircuit>,
+) -> PyResult<PyProofRewriteScan> {
+    let scan = quosep_qshrink::proof_rewrite_candidates(&circuit.inner)
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+
+    let candidates = scan.candidates.into_iter().map(|candidate| {
+        let mut replacement = QciCircuit::new(circuit.inner.num_qubits);
+        replacement.operations = candidate.replacement.into_iter()
+            .map(Operation::Gate)
+            .collect();
+        PyProofRewriteCandidate {
+            source_indices: candidate.source_indices.to_vec(),
+            rule_id: format!("{:?}", candidate.rule_id),
+            rule_version: candidate.rule_version,
+            catalog_revision: candidate.catalog_revision.to_owned(),
+            source_revision: candidate.source_revision.to_owned(),
+            theorem_ref: candidate.theorem_ref.to_owned(),
+            context_theorem_ref: candidate.context_theorem_ref.to_owned(),
+            replacement: PyCircuit { inner: replacement },
+        }
+    }).collect();
+
+    Ok(PyProofRewriteScan {
+        context_status: match scan.context_status {
+            quosep_qshrink::ProofContextStatus::Verified => "verified",
+            quosep_qshrink::ProofContextStatus::Unavailable => "unavailable",
+        }.to_owned(),
+        candidates,
+    })
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyShrinkResult>()?;
+    module.add_class::<PyCausalConeOutputs>()?;
+    module.add_class::<PyCausalCone>()?;
+    module.add_class::<PyProofRewriteCandidate>()?;
+    module.add_class::<PyProofRewriteScan>()?;
     module.add_function(wrap_pyfunction!(shrink, module)?)?;
+    module.add_function(wrap_pyfunction!(analyze_causal_cone, module)?)?;
+    module.add_function(wrap_pyfunction!(proof_rewrite_candidates, module)?)?;
     Ok(())
 }
