@@ -3,8 +3,8 @@ use std::time::Duration;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use quosep_qshrink::{
-    CompletionStatus, OracleOutcome, ReductionOperators, ShrinkConfig, ShrinkRequest,
-    TerminationReason, TraceMode,
+    CandidateOutcome, CompletionStatus, OracleOutcome, ProofContextStatus, ReductionKind,
+    ReductionOperators, ShrinkConfig, ShrinkRequest, TerminationReason, TraceEntry, TraceMode,
 };
 
 use crate::PyCircuit;
@@ -30,6 +30,10 @@ pub(crate) struct PyShrinkResult {
     elapsed_seconds: f64,
     algorithm_version: u32,
     fingerprint_version: u32,
+    proof_context_status: Option<String>,
+    proof_catalog_revision: Option<String>,
+    proof_catalog_source_revision: Option<String>,
+    trace: Vec<PyShrinkTraceEntry>,
 }
 
 #[pymethods]
@@ -70,6 +74,86 @@ impl PyShrinkResult {
     fn algorithm_version(&self) -> u32 { self.algorithm_version }
     #[getter]
     fn fingerprint_version(&self) -> u32 { self.fingerprint_version }
+    #[getter]
+    fn proof_context_status(&self) -> Option<&str> { self.proof_context_status.as_deref() }
+    #[getter]
+    fn proof_catalog_revision(&self) -> Option<&str> { self.proof_catalog_revision.as_deref() }
+    #[getter]
+    fn proof_catalog_source_revision(&self) -> Option<&str> {
+        self.proof_catalog_source_revision.as_deref()
+    }
+    #[getter]
+    fn trace(&self) -> Vec<PyShrinkTraceEntry> { self.trace.clone() }
+}
+
+
+
+#[pyclass(name = "ShrinkTraceEntry")]
+#[derive(Clone)]
+pub(crate) struct PyShrinkTraceEntry {
+    candidate_fingerprint: String,
+    reduction: String,
+    reduction_detail: String,
+    outcome: String,
+    accepted: bool,
+}
+
+#[pymethods]
+impl PyShrinkTraceEntry {
+    #[getter]
+    fn candidate_fingerprint(&self) -> &str { &self.candidate_fingerprint }
+    #[getter]
+    fn reduction(&self) -> &str { &self.reduction }
+    #[getter]
+    fn reduction_detail(&self) -> &str { &self.reduction_detail }
+    #[getter]
+    fn outcome(&self) -> &str { &self.outcome }
+    #[getter]
+    fn accepted(&self) -> bool { self.accepted }
+}
+
+fn trace_entry_from_qshrink(entry: &TraceEntry) -> PyShrinkTraceEntry {
+    let (reduction, reduction_detail) = match &entry.reduction {
+        ReductionKind::Baseline => ("baseline".to_owned(), String::new()),
+        ReductionKind::CausalCone { output_qubits, output_clbits } => (
+            "causal_cone".to_owned(),
+            format!("qubits={output_qubits:?};clbits={output_clbits:?}"),
+        ),
+        ReductionKind::DeleteRange { start, end } => (
+            "delete_range".to_owned(),
+            format!("start={start};end={end}"),
+        ),
+        ReductionKind::DeleteOperation { index } => (
+            "delete_operation".to_owned(),
+            format!("index={index}"),
+        ),
+        ReductionKind::RemoveUnusedQubit { qubit } => (
+            "remove_unused_qubit".to_owned(),
+            format!("qubit={qubit}"),
+        ),
+        ReductionKind::ProofRewrite { source_indices, rule_id, rule_version, .. } => (
+            "proof_rewrite".to_owned(),
+            format!("source_indices={source_indices:?};rule_id={rule_id:?};rule_version={rule_version}"),
+        ),
+    };
+    let outcome = match &entry.outcome {
+        CandidateOutcome::Oracle(outcome) => outcome_name(outcome),
+        CandidateOutcome::Invalid(reason) => format!("invalid:{reason}"),
+    };
+    PyShrinkTraceEntry {
+        candidate_fingerprint: fingerprint_hex(&entry.candidate_fingerprint),
+        reduction,
+        reduction_detail,
+        outcome,
+        accepted: entry.accepted,
+    }
+}
+
+fn proof_context_status_name(status: ProofContextStatus) -> &'static str {
+    match status {
+        ProofContextStatus::Verified => "verified",
+        ProofContextStatus::Unavailable => "unavailable",
+    }
 }
 
 fn completion_status_name(status: CompletionStatus) -> &'static str {
@@ -223,6 +307,11 @@ fn shrink(
         return Err(error);
     }
 
+    let trace = result.trace.iter().map(trace_entry_from_qshrink).collect();
+    let proof_context_status = result.proof_context_status.map(proof_context_status_name).map(str::to_owned);
+    let proof_catalog_revision = result.proof_catalog_revision.map(str::to_owned);
+    let proof_catalog_source_revision = result.proof_catalog_source_revision.map(str::to_owned);
+
     Ok(PyShrinkResult {
         circuit: PyCircuit { inner: result.circuit },
         status: completion_status_name(result.status).to_owned(),
@@ -242,6 +331,10 @@ fn shrink(
         elapsed_seconds: result.elapsed.as_secs_f64(),
         algorithm_version: result.algorithm_version,
         fingerprint_version: result.fingerprint_version,
+        proof_context_status,
+        proof_catalog_revision,
+        proof_catalog_source_revision,
+        trace,
     })
 }
 
@@ -417,6 +510,7 @@ fn proof_rewrite_candidates(
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyShrinkResult>()?;
+    module.add_class::<PyShrinkTraceEntry>()?;
     module.add_class::<PyCausalConeOutputs>()?;
     module.add_class::<PyCausalCone>()?;
     module.add_class::<PyProofRewriteCandidate>()?;
