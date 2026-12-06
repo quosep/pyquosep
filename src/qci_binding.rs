@@ -97,13 +97,13 @@ impl PyCircuit {
                     item.set_item("targets", &gate.targets)?;
                     item.set_item("params", gate.params.iter().map(|parameter| parameter.value).collect::<Vec<_>>())?;
                     item.set_item("controls", gate.controls.iter().map(|control| (control.qubit, control.value)).collect::<Vec<_>>())?;
-                    item.set_item("op_id", &gate.op_id)?;
+                    item.set_item("op_id", gate.op_id.as_deref())?;
                 }
                 Operation::Measure { qubit, target, op_id } => {
                     item.set_item("kind", "measure")?;
                     item.set_item("qubit", qubit)?;
                     item.set_item("target", target)?;
-                    item.set_item("op_id", op_id)?;
+                    item.set_item("op_id", op_id.as_deref())?;
                 }
                 Operation::Reset { qubit, op_id } => {
                     item.set_item("kind", "reset")?;
