@@ -182,7 +182,7 @@ fn shrink(
             }
         };
 
-        if let Ok(value) = returned.extract::<String>() {
+        if let Ok(value) = returned.bind(py).extract::<String>() {
             return match value.as_str() {
                 "fail" => OracleOutcome::Fail,
                 "pass" => OracleOutcome::Pass,
@@ -197,7 +197,7 @@ fn shrink(
             };
         }
 
-        if let Ok((status, reason)) = returned.extract::<(String, String)>() {
+        if let Ok((status, reason)) = returned.bind(py).extract::<(String, String)>() {
             if status == "inconclusive" {
                 return OracleOutcome::Inconclusive { reason };
             }
