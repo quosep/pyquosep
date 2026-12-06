@@ -377,6 +377,9 @@ def test_qshrink_accepts_and_validates_oracle_metadata():
         oracle_metadata=metadata,
     )
     assert result.status == "one_minimal"
+    assert result.oracle_metadata.id == metadata.id
+    assert result.oracle_metadata.version == metadata.version
+    assert result.oracle_metadata.configuration_fingerprint == bytes(range(32))
 
     with pytest.raises(ValueError, match="exactly 32 bytes"):
         OracleMetadata("suite", "1", configuration_fingerprint=b"short")
