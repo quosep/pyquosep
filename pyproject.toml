@@ -19,3 +19,4 @@ classifiers = [
 [tool.maturin]
 python-source = "python"
 module-name = "pyquosep._native"
+include = ["python/pyquosep/**/*.pyi", "python/pyquosep/py.typed"]
