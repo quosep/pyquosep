@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable, List, Tuple
+from typing import Any, List, Tuple
 
 from . import Circuit
 
@@ -40,7 +40,7 @@ def _controlled_gate(operation: Any, qubits: List[int]) -> Tuple[str, List[int],
     if not count or base_gate is None:
         raise CircuitImportError("unsupported controlled operation: {}".format(operation.name))
     name = _GATE_NAMES.get(str(base_gate.name).lower())
-    if name is None or len(qubits) != count + len(base_gate.params and getattr(base_gate, "num_qubits", 1) or getattr(base_gate, "num_qubits", 1)):
+    if name is None or len(qubits) != count + int(base_gate.num_qubits):
         raise CircuitImportError("unsupported controlled gate: {}".format(operation.name))
     target_count = int(base_gate.num_qubits)
     controls = qubits[:count]
