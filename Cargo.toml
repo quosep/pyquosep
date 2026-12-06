@@ -19,3 +19,4 @@ quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "7e00c630c
 quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "02a8bef32bda9e2e401fb61280217816ff2b490d" }
 
 quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "042f59f71d73e498f2e32a583789fe3affad5cc2", features = ["platform-adapters"] }
+quosep-parallel = { git = "https://github.com/quosep/parallel", rev = "4b7b32c2e8fbf11f4e8c24c906a2f70a083f7b8e" }
