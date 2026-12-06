@@ -403,7 +403,7 @@ fn shrink(
     run_shrink(
         py, &(*circuit).inner, oracle, max_oracle_calls, wall_time_limit_seconds,
         inconclusive_retries, operation_deletion, unused_qubit_removal,
-        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| (*metadata).inner.clone()), None,
+        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| (**metadata).inner.clone()), None,
     )
 }
 
