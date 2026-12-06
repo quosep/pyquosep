@@ -175,7 +175,7 @@ fn plan_execution(
 
     let request = ExecutionRequest::new(execution_mode, seed);
     let plan = Planner::new()
-        .plan(&circuit.inner, request, selection)
+        .plan(&(*circuit).inner, request, selection)
         .map_err(|error| PyValueError::new_err(error.to_string()))?;
 
     let (mode_name, shots_count, shot_output) = match plan.request.mode {
