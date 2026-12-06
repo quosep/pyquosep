@@ -61,7 +61,7 @@ def pytest_runtest_makereport(item, call):
 
     output_dir = Path(item.config.getoption("--qci-regression-dir"))
     output_dir.mkdir(parents=True, exist_ok=True)
-    slug = re.sub(r"[^A-Za-z0-9_.-]+", "-", item.nodeid).strip("-") or "failed-test"
+    slug = re.sub(r"[^A-Za-z0-9_]+", "_", item.nodeid).strip("_") or "failed_test"
 
     for index, registration in enumerate(registrations, start=1):
         try:
@@ -77,7 +77,7 @@ def pytest_runtest_makereport(item, call):
                 "name": registration["name"],
                 "shrink": {
                     "status": result.status,
-                    "termination_reason": result.termination_reason,
+                    "termination_reason": result.termination_reason,\n                    "baseline_outcome": result.baseline_outcome,\n                    "final_outcome": result.final_outcome,
                     "original_fingerprint": result.original_fingerprint,
                     "final_fingerprint": result.final_fingerprint,
                     "original_operation_count": result.original_operation_count,
