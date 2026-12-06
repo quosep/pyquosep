@@ -240,3 +240,22 @@ catalog source revision, and `circuit_fingerprint(circuit)` for stable
 circuit identity within the declared fingerprint version. The
 `max_oracle_calls` argument accepts `None` to disable the oracle-call budget;
 a wall-time limit can still be supplied independently.
+
+
+Oracle provenance can be attached to a shrink run with `OracleMetadata`.
+The optional 32-byte configuration fingerprint is caller-supplied and is
+recorded by the upstream QShrink result configuration:
+
+```python
+from pyquosep.qshrink import OracleMetadata, shrink
+
+metadata = OracleMetadata(
+    id="my-regression-suite",
+    version="1.2.0",
+    configuration_fingerprint=bytes(32),  # optional SHA-256-sized identifier
+)
+result = shrink(circuit, failure_oracle, oracle_metadata=metadata)
+```
+
+The metadata identifies the oracle and its configuration; it does not hash
+or inspect the caller's test environment automatically.
