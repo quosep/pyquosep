@@ -151,3 +151,13 @@ def test_planner_rejects_ambiguous_or_invalid_requests():
 
     with pytest.raises(ValueError, match="invalid backend identifier"):
         plan_execution(circuit, backend="not-a-namespaced-id")
+
+
+
+def test_component_apis_are_not_reexported_from_package_root():
+    import pyquosep
+
+    assert isinstance(pyquosep.__version__, str)
+    assert not hasattr(pyquosep, "Circuit")
+    assert not hasattr(pyquosep, "run_statevector")
+    assert not hasattr(pyquosep, "plan_execution")
