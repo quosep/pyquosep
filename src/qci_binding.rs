@@ -93,7 +93,7 @@ impl PyCircuit {
             match operation {
                 Operation::Gate(gate) => {
                     item.set_item("kind", "gate")?;
-                    item.set_item("gate", format!("{:?}", gate.gate).to_ascii_uppercase())?;
+                    item.set_item("gate", gate_name(gate.gate))?;
                     item.set_item("targets", &gate.targets)?;
                     item.set_item("params", gate.params.iter().map(|parameter| parameter.value).collect::<Vec<_>>())?;
                     item.set_item("controls", gate.controls.iter().map(|control| (control.qubit, control.value)).collect::<Vec<_>>())?;
@@ -120,6 +120,25 @@ impl PyCircuit {
         }
         result.set_item("operations", operations)?;
         Ok(result.unbind())
+    }
+}
+
+fn gate_name(gate: Gate) -> &'static str {
+    match gate {
+        Gate::I => "I",
+        Gate::X => "X",
+        Gate::Y => "Y",
+        Gate::Z => "Z",
+        Gate::H => "H",
+        Gate::S => "S",
+        Gate::Sdg => "Sdg",
+        Gate::T => "T",
+        Gate::Tdg => "Tdg",
+        Gate::Rx => "RX",
+        Gate::Ry => "RY",
+        Gate::Rz => "RZ",
+        Gate::Cz => "CZ",
+        Gate::Swap => "SWAP",
     }
 }
 
