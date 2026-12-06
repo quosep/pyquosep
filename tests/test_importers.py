@@ -14,6 +14,34 @@ def test_native_circuit_dictionary_round_trip():
     assert restored.to_dict() == circuit.to_dict()
 
 
+
+def test_native_dictionary_round_trip_preserves_qci_metadata():
+    data = {
+        "ir_version": "1.0",
+        "num_qubits": 2,
+        "num_clbits": 1,
+        "required_features": ["negative_controls"],
+        "optional_features": ["barriers"],
+        "operations": [
+            {"kind": "gate", "gate": "X", "targets": [1], "params": [], "controls": [[0, False]], "op_id": "x-1"},
+            {"kind": "measure", "qubit": 1, "target": 0, "op_id": "m-1"},
+        ],
+    }
+
+    restored = circuit_from_dict(data)
+
+    assert restored.to_dict() == data
+
+
+def test_native_dictionary_deserializer_rejects_invalid_qci_circuit():
+    with pytest.raises(ValueError, match="outside"):
+        circuit_from_dict({
+            "num_qubits": 1,
+            "operations": [{"kind": "gate", "gate": "X", "targets": [1]}],
+        })
+
+
+
 def test_from_qiskit_maps_supported_operations_and_classical_bits():
     qiskit = pytest.importorskip("qiskit")
     quantum_circuit = qiskit.QuantumCircuit(2, 1)
