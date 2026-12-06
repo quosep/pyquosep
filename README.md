@@ -132,3 +132,35 @@ pytest -q
 ```
 
 The Rust dependencies are pinned to specific upstream Quosep commits so builds use a known QCI/QSim API baseline.
+
+
+## QShrink
+
+QShrink accepts a caller-owned Python failure oracle. The callable receives a
+fresh `Circuit` representing each candidate and must return `"fail"`,
+`"pass"`, or `("inconclusive", reason)`. Oracle exceptions are propagated
+back to the caller rather than being silently converted into an inconclusive
+result.
+
+```python
+from pyquosep.qci import Circuit
+from pyquosep.qshrink import shrink
+
+circuit = Circuit(1)
+circuit.add_gate("H", [0])
+circuit.add_gate("T", [0])
+
+def failure_oracle(candidate):
+    # Replace this with the caller's actual regression/failure check.
+    return "fail" if candidate.operation_count >= 1 else "pass"
+
+result = shrink(circuit, failure_oracle)
+print(result.status)  # "one_minimal" or another explicit completion status
+print(result.circuit.operation_count)
+```
+
+The default reduction operators are operation deletion and unused-qubit
+removal. QProof-backed rewrites are opt-in with `proof_rewrites=True`.
+`one_minimal` means every enabled atomic reduction from the final circuit
+was checked and rejected; it does not mean globally minimum. Budget exhaustion
+and inconclusive outcomes remain distinguishable.
