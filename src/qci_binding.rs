@@ -1,5 +1,6 @@
 use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;\nuse pyo3::types::{PyDict, PyList};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
 use quosep_qci::{Circuit as QciCircuit, Control, Gate, GateOperation, Operation, Parameter};
 
 #[pyclass(name = "Circuit")]
