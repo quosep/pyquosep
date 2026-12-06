@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use quosep_qci::{Circuit as QciCircuit, Operation};
 use quosep_qshrink::{
     CandidateOutcome, CompletionStatus, OracleOutcome, ProofContextStatus, ReductionKind,
     ReductionOperators, ShrinkConfig, ShrinkRequest, TerminationReason, TraceEntry, TraceMode,
@@ -189,21 +190,9 @@ fn fingerprint_hex(fingerprint: &[u8; 32]) -> String {
     fingerprint.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-#[pyfunction]
-#[pyo3(signature = (
-    circuit,
-    oracle,
-    max_oracle_calls=10000,
-    wall_time_limit_seconds=None,
-    inconclusive_retries=0,
-    operation_deletion=true,
-    unused_qubit_removal=true,
-    proof_rewrites=false,
-    trace=true
-))]
-fn shrink(
+fn run_shrink(
     py: Python<'_>,
-    circuit: PyRef<'_, PyCircuit>,
+    circuit: &QciCircuit,
     oracle: Py<PyAny>,
     max_oracle_calls: usize,
     wall_time_limit_seconds: Option<f64>,
@@ -212,6 +201,7 @@ fn shrink(
     unused_qubit_removal: bool,
     proof_rewrites: bool,
     trace: bool,
+    causal_outputs: Option<&quosep_qshrink::causal::CausalConeOutputs>,
 ) -> PyResult<PyShrinkResult> {
     let wall_time_limit = match wall_time_limit_seconds {
         Some(seconds) if !seconds.is_finite() || seconds < 0.0 => {
@@ -239,7 +229,7 @@ fn shrink(
     };
 
     let mut oracle_error: Option<PyErr> = None;
-    let mut callback = |candidate: &quosep_qci::Circuit| {
+    let mut callback = |candidate: &QciCircuit| {
         if oracle_error.is_some() {
             return OracleOutcome::Inconclusive {
                 reason: "Python oracle previously raised an exception".to_owned(),
@@ -295,12 +285,16 @@ fn shrink(
         }
     };
 
-    let result = quosep_qshrink::shrink(ShrinkRequest {
-        circuit: &circuit.inner,
+    let request = ShrinkRequest {
+        circuit,
         oracle: &mut callback,
         config,
         cancellation: None,
-    })
+    };
+    let result = match causal_outputs {
+        Some(outputs) => quosep_qshrink::shrink_with_causal_cone(request, outputs),
+        None => quosep_qshrink::shrink(request),
+    }
     .map_err(|error| PyValueError::new_err(error.to_string()))?;
 
     if let Some(error) = oracle_error {
@@ -338,9 +332,71 @@ fn shrink(
     })
 }
 
+#[pyfunction]
+#[pyo3(signature = (
+    circuit,
+    oracle,
+    max_oracle_calls=10000,
+    wall_time_limit_seconds=None,
+    inconclusive_retries=0,
+    operation_deletion=true,
+    unused_qubit_removal=true,
+    proof_rewrites=false,
+    trace=true
+))]
+fn shrink(
+    py: Python<'_>,
+    circuit: PyRef<'_, PyCircuit>,
+    oracle: Py<PyAny>,
+    max_oracle_calls: usize,
+    wall_time_limit_seconds: Option<f64>,
+    inconclusive_retries: usize,
+    operation_deletion: bool,
+    unused_qubit_removal: bool,
+    proof_rewrites: bool,
+    trace: bool,
+) -> PyResult<PyShrinkResult> {
+    run_shrink(
+        py, &circuit.inner, oracle, max_oracle_calls, wall_time_limit_seconds,
+        inconclusive_retries, operation_deletion, unused_qubit_removal,
+        proof_rewrites, trace, None,
+    )
+}
+
+#[pyfunction]
+#[pyo3(signature = (
+    circuit,
+    outputs,
+    oracle,
+    max_oracle_calls=10000,
+    wall_time_limit_seconds=None,
+    inconclusive_retries=0,
+    operation_deletion=true,
+    unused_qubit_removal=true,
+    proof_rewrites=false,
+    trace=true
+))]
+fn shrink_with_causal_cone(
+    py: Python<'_>,
+    circuit: PyRef<'_, PyCircuit>,
+    outputs: PyRef<'_, PyCausalConeOutputs>,
+    oracle: Py<PyAny>,
+    max_oracle_calls: usize,
+    wall_time_limit_seconds: Option<f64>,
+    inconclusive_retries: usize,
+    operation_deletion: bool,
+    unused_qubit_removal: bool,
+    proof_rewrites: bool,
+    trace: bool,
+) -> PyResult<PyShrinkResult> {
+    run_shrink(
+        py, &circuit.inner, oracle, max_oracle_calls, wall_time_limit_seconds,
+        inconclusive_retries, operation_deletion, unused_qubit_removal,
+        proof_rewrites, trace, Some(&outputs.inner),
+    )
+}
 
 
-use quosep_qci::{Circuit as QciCircuit, Operation};
 
 #[pyclass(name = "CausalConeOutputs")]
 #[derive(Clone)]
@@ -516,6 +572,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyProofRewriteCandidate>()?;
     module.add_class::<PyProofRewriteScan>()?;
     module.add_function(wrap_pyfunction!(shrink, module)?)?;
+    module.add_function(wrap_pyfunction!(shrink_with_causal_cone, module)?)?;
     module.add_function(wrap_pyfunction!(analyze_causal_cone, module)?)?;
     module.add_function(wrap_pyfunction!(proof_rewrite_candidates, module)?)?;
     Ok(())
