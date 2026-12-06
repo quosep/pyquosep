@@ -2,6 +2,7 @@
 
 from .._native import (
     CausalCone,
+    OracleMetadata,
     FINGERPRINT_VERSION,
     QPROOF_CATALOG_SOURCE_REVISION,
     SHRINK_ALGORITHM_VERSION,
@@ -19,6 +20,7 @@ from .._native import (
 
 __all__ = [
     "CausalCone",
+    "OracleMetadata",
     "FINGERPRINT_VERSION",
     "QPROOF_CATALOG_SOURCE_REVISION",
     "SHRINK_ALGORITHM_VERSION",
