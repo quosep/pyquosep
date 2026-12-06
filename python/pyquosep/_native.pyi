@@ -143,6 +143,19 @@ def shrink(
     trace: bool = ...,
 ) -> ShrinkResult: ...
 
+def shrink_with_causal_cone(
+    circuit: Circuit,
+    outputs: CausalConeOutputs,
+    oracle,
+    max_oracle_calls: Optional[int] = ...,
+    wall_time_limit_seconds: Optional[float] = ...,
+    inconclusive_retries: int = ...,
+    operation_deletion: bool = ...,
+    unused_qubit_removal: bool = ...,
+    proof_rewrites: bool = ...,
+    trace: bool = ...,
+) -> ShrinkResult: ...
+
 
 class CausalConeOutputs:
     def __init__(self, qubits: Optional[List[int]] = ..., clbits: Optional[List[int]] = ...) -> None: ...
