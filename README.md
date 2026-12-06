@@ -350,35 +350,46 @@ callbacks are intentionally not accepted by this API.
 
 ## External circuit import
 
-Install the optional Qiskit importer (including its OpenQASM 3 parser) with:
+OpenQASM 3 support is provided directly by the existing
+[`openqasm3-layer`](https://github.com/quosep/openqasm3-layer) Rust crate.
+It is part of the native extension and does not require Qiskit:
+
+```python
+from pyquosep.qci import from_openqasm3, to_openqasm3
+
+circuit = from_openqasm3("""
+OPENQASM 3.0;
+include "stdgates.inc";
+qubit[2] q;
+bit[1] c;
+h q[0];
+ctrl @ x q[0], q[1];
+c[0] = measure q[1];
+""")
+
+# Canonical OpenQASM 3 export, also implemented by openqasm3-layer:
+source = to_openqasm3(circuit)
+```
+
+The adapter supports the lossless QCI-compatible subset: fixed quantum and
+classical registers, QCI gates, multiple positive/negative controls, constant
+angle expressions (including `pi`), measurement, reset, and barriers. Dynamic
+control flow, symbolic/runtime parameters, custom gates, and other constructs
+that cannot be represented by QCI are rejected instead of being silently
+changed or discarded. The accepted subset and diagnostics are owned by
+`openqasm3-layer`, not reimplemented in Python.
+
+Qiskit conversion remains a separate optional adapter:
 
 ```bash
 python -m pip install "pyquosep[qiskit]"
 ```
 
-Both import functions return the existing native QCI `Circuit` type:
-
 ```python
-from pyquosep.qci import from_openqasm3, from_qiskit
+from pyquosep.qci import from_qiskit
 
-qasm_circuit = from_openqasm3("""
-OPENQASM 3.0;
-include "stdgates.inc";
-qubit[2] q;
-h q[0];
-cx q[0], q[1];
-""")
-
-# Or convert an existing qiskit.QuantumCircuit:
 qci_circuit = from_qiskit(quantum_circuit)
 ```
-
-The importer maps Qiskit's supported single-qubit gates, rotations, CX-family
-controlled-X gates (including negative control states), CZ, SWAP, measurement,
-reset, and barrier operations. Unsupported instructions, classical conditions,
-symbolic parameters, and non-zero global phase are rejected rather than
-silently discarded. OpenQASM 3 parsing is performed by Qiskit's optional
-`qasm3` importer; the resulting circuit is then checked against QCI semantics.
 
 `Circuit.to_dict()` returns a JSON-compatible representation, and
 `circuit_from_dict()` reconstructs and validates it.
