@@ -144,6 +144,8 @@ class ShrinkResult:
     def proof_catalog_source_revision(self) -> Optional[str]: ...
     @property
     def trace(self) -> List[ShrinkTraceEntry]: ...
+    @property
+    def oracle_metadata(self) -> Optional[OracleMetadata]: ...
 
 def shrink(
     circuit: Circuit,
@@ -169,6 +171,7 @@ def shrink_with_causal_cone(
     unused_qubit_removal: bool = ...,
     proof_rewrites: bool = ...,
     trace: bool = ...,
+    oracle_metadata: Optional[OracleMetadata] = ...,
 ) -> ShrinkResult: ...
 
 
