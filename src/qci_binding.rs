@@ -86,8 +86,11 @@ impl PyCircuit {
     /// Return a stable, JSON-compatible representation of this QCI circuit.
     fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
         let result = PyDict::new(py);
+        result.set_item("ir_version", &self.inner.ir_version)?;
         result.set_item("num_qubits", self.inner.num_qubits)?;
         result.set_item("num_clbits", self.inner.num_clbits)?;
+        result.set_item("required_features", &self.inner.required_features)?;
+        result.set_item("optional_features", &self.inner.optional_features)?;
         let operations = PyList::empty(py);
         for operation in &self.inner.operations {
             let item = PyDict::new(py);
@@ -165,6 +168,109 @@ fn parse_gate(name: &str) -> PyResult<Gate> {
 
 
 #[pyfunction]
+fn circuit_from_dict(data: &Bound<'_, PyDict>) -> PyResult<PyCircuit> {
+    let num_qubits: u32 = data
+        .get_item("num_qubits")?
+        .ok_or_else(|| PyValueError::new_err("missing required field: num_qubits"))?
+        .extract()?;
+    let num_clbits: u32 = match data.get_item("num_clbits")? {
+        Some(value) => value.extract()?,
+        None => 0,
+    };
+    let ir_version: String = match data.get_item("ir_version")? {
+        Some(value) => value.extract()?,
+        None => quosep_qci::IR_VERSION.to_owned(),
+    };
+    let required_features: Vec<String> = match data.get_item("required_features")? {
+        Some(value) => value.extract()?,
+        None => Vec::new(),
+    };
+    let optional_features: Vec<String> = match data.get_item("optional_features")? {
+        Some(value) => value.extract()?,
+        None => Vec::new(),
+    };
+
+    let mut inner = QciCircuit::new(num_qubits);
+    inner.ir_version = ir_version;
+    inner.num_clbits = num_clbits;
+    inner.required_features = required_features;
+    inner.optional_features = optional_features;
+
+    if let Some(operations) = data.get_item("operations")? {
+        let operations = operations.cast::<PyList>()?;
+        for operation in operations.iter() {
+            let operation = operation.cast::<PyDict>()?;
+            let kind: String = operation
+                .get_item("kind")?
+                .ok_or_else(|| PyValueError::new_err("operation is missing required field: kind"))?
+                .extract()?;
+            let op_id: Option<String> = match operation.get_item("op_id")? {
+                Some(value) => value.extract()?,
+                None => None,
+            };
+
+            match kind.as_str() {
+                "gate" => {
+                    let name: String = operation
+                        .get_item("gate")?
+                        .ok_or_else(|| PyValueError::new_err("gate operation is missing required field: gate"))?
+                        .extract()?;
+                    let targets: Vec<u32> = operation
+                        .get_item("targets")?
+                        .ok_or_else(|| PyValueError::new_err("gate operation is missing required field: targets"))?
+                        .extract()?;
+                    let params: Vec<f64> = match operation.get_item("params")? {
+                        Some(value) => value.extract()?,
+                        None => Vec::new(),
+                    };
+                    let controls: Vec<(u32, bool)> = match operation.get_item("controls")? {
+                        Some(value) => value.extract()?,
+                        None => Vec::new(),
+                    };
+                    let mut gate = GateOperation::new(parse_gate(&name)?, targets);
+                    gate.params = params.into_iter().map(Parameter::angle_radians).collect();
+                    gate.controls = controls
+                        .into_iter()
+                        .map(|(qubit, value)| Control { qubit, value })
+                        .collect();
+                    gate.op_id = op_id;
+                    inner.operations.push(Operation::Gate(gate));
+                }
+                "measure" => {
+                    let qubit: u32 = operation
+                        .get_item("qubit")?
+                        .ok_or_else(|| PyValueError::new_err("measure operation is missing required field: qubit"))?
+                        .extract()?;
+                    let target: u32 = operation
+                        .get_item("target")?
+                        .ok_or_else(|| PyValueError::new_err("measure operation is missing required field: target"))?
+                        .extract()?;
+                    inner.operations.push(Operation::Measure { qubit, target, op_id });
+                }
+                "reset" => {
+                    let qubit: u32 = operation
+                        .get_item("qubit")?
+                        .ok_or_else(|| PyValueError::new_err("reset operation is missing required field: qubit"))?
+                        .extract()?;
+                    inner.operations.push(Operation::Reset { qubit, op_id });
+                }
+                "barrier" => {
+                    let qubits: Vec<u32> = match operation.get_item("qubits")? {
+                        Some(value) => value.extract()?,
+                        None => Vec::new(),
+                    };
+                    inner.operations.push(Operation::Barrier { qubits, op_id });
+                }
+                _ => return Err(PyValueError::new_err(format!("unknown serialized operation kind: {kind}"))),
+            }
+        }
+    }
+
+    inner.validate().map_err(|error| PyValueError::new_err(error.to_string()))?;
+    Ok(PyCircuit { inner })
+}
+
+#[pyfunction]
 fn from_openqasm3(source: &str) -> PyResult<PyCircuit> {
     let inner = from_openqasm(source)
         .map_err(|error| PyValueError::new_err(error.to_string()))?;
@@ -180,6 +286,7 @@ fn to_openqasm3(circuit: PyRef<'_, PyCircuit>) -> PyResult<String> {
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyCircuit>()?;
     module.add_function(wrap_pyfunction!(from_openqasm3, module)?)?;
+    module.add_function(wrap_pyfunction!(circuit_from_dict, module)?)?;
     module.add_function(wrap_pyfunction!(to_openqasm3, module)?)?;
     Ok(())
 }
