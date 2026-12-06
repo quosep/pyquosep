@@ -61,3 +61,92 @@ def test_unknown_gate_is_rejected():
 
     with pytest.raises(ValueError, match="unknown QCI gate"):
         circuit.add_gate("TOFFOLI", [0])
+
+
+
+def test_planner_selects_statevector_for_statevector_mode():
+    from pyquosep import plan_execution
+
+    circuit = Circuit(1)
+    circuit.add_gate("H", [0])
+
+    plan = plan_execution(circuit, mode="statevector", seed=7)
+
+    assert plan.backend == "cpu.statevector"
+    assert plan.mode == "statevector"
+    assert plan.seed == 7
+    assert plan.selection == "automatic"
+    assert plan.reason == "statevector_mode"
+    assert plan.rejected_candidates == []
+    assert plan.profile.num_qubits == 1
+    assert plan.profile.gate_count == 1
+    assert plan.profile.gate_counts == [("H", 1)]
+
+
+def test_planner_prefers_stabilizer_then_falls_back_for_non_clifford():
+    from pyquosep import plan_execution
+
+    clifford = Circuit(2)
+    clifford.add_gate("H", [0])
+    clifford.add_gate("CZ", [0, 1])
+
+    stabilizer_plan = plan_execution(clifford, mode="trajectory", seed=9)
+    assert stabilizer_plan.backend == "cpu.stabilizer"
+    assert stabilizer_plan.reason == "stabilizer_preferred_for_trajectory"
+    assert stabilizer_plan.profile.is_clifford is True
+
+    non_clifford = Circuit(1)
+    non_clifford.add_gate("T", [0])
+
+    fallback_plan = plan_execution(non_clifford, mode="trajectory", seed=9)
+    assert fallback_plan.backend == "cpu.statevector"
+    assert fallback_plan.reason == "statevector_trajectory_fallback"
+    assert fallback_plan.rejected_candidates[0][0] == "cpu.stabilizer"
+    assert fallback_plan.rejected_candidates[0][1] == "UnsupportedGate"
+
+
+def test_planner_explicit_backend_never_falls_back():
+    from pyquosep import plan_execution
+
+    circuit = Circuit(1)
+    circuit.add_gate("T", [0])
+
+    with pytest.raises(ValueError, match="explicit backend"):
+        plan_execution(circuit, mode="trajectory", backend="cpu.stabilizer")
+
+
+def test_planner_preserves_shot_request_shape_and_seed():
+    from pyquosep import plan_execution
+
+    circuit = Circuit(1, 1)
+    circuit.measure(0, 0)
+
+    plan = plan_execution(
+        circuit,
+        mode="shots",
+        seed=123,
+        shots=64,
+        output="aggregated_counts",
+    )
+
+    assert plan.backend == "cpu.stabilizer"
+    assert plan.mode == "shots"
+    assert plan.seed == 123
+    assert plan.shots == 64
+    assert plan.shot_output == "aggregated_counts"
+    assert plan.selection == "automatic"
+
+
+def test_planner_rejects_ambiguous_or_invalid_requests():
+    from pyquosep import plan_execution
+
+    circuit = Circuit(1)
+
+    with pytest.raises(ValueError, match="shots is required"):
+        plan_execution(circuit, mode="shots")
+
+    with pytest.raises(ValueError, match="mode must be"):
+        plan_execution(circuit, mode="automatic")
+
+    with pytest.raises(ValueError, match="invalid backend identifier"):
+        plan_execution(circuit, backend="not-a-namespaced-id")
