@@ -194,7 +194,7 @@ fn run_shrink(
     py: Python<'_>,
     circuit: &QciCircuit,
     oracle: Py<PyAny>,
-    max_oracle_calls: usize,
+    max_oracle_calls: Option<usize>,
     wall_time_limit_seconds: Option<f64>,
     inconclusive_retries: usize,
     operation_deletion: bool,
@@ -221,7 +221,7 @@ fn run_shrink(
             unused_qubit_removal,
             proof_rewrites,
         },
-        max_oracle_calls: Some(max_oracle_calls),
+        max_oracle_calls,
         wall_time_limit,
         inconclusive_retries,
         trace_mode: if trace { TraceMode::Full } else { TraceMode::None },
@@ -336,7 +336,7 @@ fn run_shrink(
 #[pyo3(signature = (
     circuit,
     oracle,
-    max_oracle_calls=10000,
+    max_oracle_calls=Some(10000),
     wall_time_limit_seconds=None,
     inconclusive_retries=0,
     operation_deletion=true,
@@ -348,7 +348,7 @@ fn shrink(
     py: Python<'_>,
     circuit: PyRef<'_, PyCircuit>,
     oracle: Py<PyAny>,
-    max_oracle_calls: usize,
+    max_oracle_calls: Option<usize>,
     wall_time_limit_seconds: Option<f64>,
     inconclusive_retries: usize,
     operation_deletion: bool,
@@ -368,7 +368,7 @@ fn shrink(
     circuit,
     outputs,
     oracle,
-    max_oracle_calls=10000,
+    max_oracle_calls=Some(10000),
     wall_time_limit_seconds=None,
     inconclusive_retries=0,
     operation_deletion=true,
@@ -381,7 +381,7 @@ fn shrink_with_causal_cone(
     circuit: PyRef<'_, PyCircuit>,
     outputs: PyRef<'_, PyCausalConeOutputs>,
     oracle: Py<PyAny>,
-    max_oracle_calls: usize,
+    max_oracle_calls: Option<usize>,
     wall_time_limit_seconds: Option<f64>,
     inconclusive_retries: usize,
     operation_deletion: bool,
@@ -519,6 +519,11 @@ impl PyProofRewriteScan {
 }
 
 #[pyfunction]
+fn circuit_fingerprint(circuit: PyRef<'_, PyCircuit>) -> String {
+    fingerprint_hex(&quosep_qshrink::circuit_fingerprint(&circuit.inner))
+}
+
+#[pyfunction]
 fn analyze_causal_cone(
     circuit: PyRef<'_, PyCircuit>,
     outputs: PyRef<'_, PyCausalConeOutputs>,
@@ -571,7 +576,11 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyCausalCone>()?;
     module.add_class::<PyProofRewriteCandidate>()?;
     module.add_class::<PyProofRewriteScan>()?;
+    module.add("FINGERPRINT_VERSION", quosep_qshrink::FINGERPRINT_VERSION)?;
+    module.add("SHRINK_ALGORITHM_VERSION", quosep_qshrink::SHRINK_ALGORITHM_VERSION)?;
+    module.add("QPROOF_CATALOG_SOURCE_REVISION", quosep_qshrink::QPROOF_CATALOG_SOURCE_REVISION)?;
     module.add_function(wrap_pyfunction!(shrink, module)?)?;
+    module.add_function(wrap_pyfunction!(circuit_fingerprint, module)?)?;
     module.add_function(wrap_pyfunction!(shrink_with_causal_cone, module)?)?;
     module.add_function(wrap_pyfunction!(analyze_causal_cone, module)?)?;
     module.add_function(wrap_pyfunction!(proof_rewrite_candidates, module)?)?;
