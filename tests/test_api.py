@@ -355,3 +355,28 @@ def test_qshrink_allows_unlimited_oracle_call_budget():
 
     assert result.status == "one_minimal"
     assert result.oracle_calls > 0
+
+
+
+def test_qshrink_accepts_and_validates_oracle_metadata():
+    from pyquosep.qshrink import OracleMetadata, shrink
+
+    metadata = OracleMetadata(
+        "local-regression-suite",
+        "2.4.1",
+        configuration_fingerprint=bytes(range(32)),
+    )
+    assert metadata.id == "local-regression-suite"
+    assert metadata.version == "2.4.1"
+    assert metadata.configuration_fingerprint == bytes(range(32))
+
+    circuit = Circuit(1)
+    result = shrink(
+        circuit,
+        lambda candidate: "fail",
+        oracle_metadata=metadata,
+    )
+    assert result.status == "one_minimal"
+
+    with pytest.raises(ValueError, match="exactly 32 bytes"):
+        OracleMetadata("suite", "1", configuration_fingerprint=b"short")
