@@ -121,7 +121,7 @@ Automatic selection follows QPlanner's documented deterministic built-in policy.
 
 QCI defines the circuit semantics, including zero-based qubit IDs, operation ordering, angle units, and classical-bit ordering. QSim defines backend capabilities and execution behavior. Consult the [Quosep documentation](https://github.com/quosep/docs) for the normative specifications.
 
-This is an initial Python binding, not a complete Python SDK. QOpt, QShrink, QProof, QReport, QOrchestrator, shot aggregation, and external backend registration are not exposed yet. QPlanner's initial planning API is available through `pyquosep.qplanner`. The stabilizer backend supports only its declared Clifford/control subset; unsupported circuits return an error rather than silently changing execution semantics.
+This is an initial Python binding, not a complete Python SDK. QOpt, QProof, QReport, QOrchestrator, shot aggregation, and external backend registration are not exposed yet. QPlanner's initial planning API is available through `pyquosep.qplanner`. The stabilizer backend supports only its declared Clifford/control subset; unsupported circuits return an error rather than silently changing execution semantics.
 
 ## Development
 
@@ -164,3 +164,44 @@ removal. QProof-backed rewrites are opt-in with `proof_rewrites=True`.
 `one_minimal` means every enabled atomic reduction from the final circuit
 was checked and rejected; it does not mean globally minimum. Budget exhaustion
 and inconclusive outcomes remain distinguishable.
+
+
+### Causal-cone analysis and proof-rewrite proposals
+
+```python
+from pyquosep.qci import Circuit
+from pyquosep.qshrink import (
+    CausalConeOutputs,
+    analyze_causal_cone,
+    proof_rewrite_candidates,
+)
+
+circuit = Circuit(2)
+circuit.add_gate("X", [0])
+circuit.add_gate("X", [0])
+circuit.add_gate("H", [1])
+
+# Scan for local rewrites covered by the pinned QProof catalog.
+scan = proof_rewrite_candidates(circuit)
+print(scan.context_status)  # "verified" or "unavailable"
+for candidate in scan.candidates:
+    print(candidate.rule_id, candidate.source_indices)
+    print(candidate.theorem_ref, candidate.context_theorem_ref)
+
+# Analyze dependencies of selected outputs.
+cone = analyze_causal_cone(
+    circuit,
+    CausalConeOutputs(qubits=[0]),
+)
+candidate_circuit = cone.reduced_circuit(circuit)
+```
+
+A proof-rewrite scan returns proposals and theorem/catalog references; it does
+not invoke the failure oracle or mutate the input circuit. A candidate still
+needs to be checked by the caller's oracle before it is accepted into a
+failure-preserving reduction. The scan reports `context_status="unavailable"`
+when the whole circuit is outside the currently formalized QProof context.
+
+Causal-cone analysis is conservative and returns the operation indices and
+wires in the backward dependency closure. Its reduced circuit is only a
+candidate: run the same failure oracle before treating it as a valid reduction.
