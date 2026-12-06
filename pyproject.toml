@@ -16,6 +16,14 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
 ]
 
+[project.optional-dependencies]
+qiskit = ["qiskit[qasm3-import]>=1.2"]
+pytest = ["pytest>=7"]
+test = ["pytest>=7", "qiskit[qasm3-import]>=1.2"]
+
+[project.entry-points.pytest11]
+pyquosep = "pyquosep.pytest_plugin"
+
 [tool.maturin]
 python-source = "python"
 module-name = "pyquosep._native"
