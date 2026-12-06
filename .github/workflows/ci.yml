@@ -31,5 +31,7 @@ jobs:
         run: python -m pip install dist/*.whl
       - name: Verify typing metadata is installed
         run: python -c "from pathlib import Path; import pyquosep; p = Path(pyquosep.__file__).parent; assert (p / \"py.typed\").is_file(); assert (p / \"_native.pyi\").is_file()"
+      - name: Install optional Qiskit importer
+        run: python -m pip install 'qiskit[qasm3-import]>=1.2,<2'
       - name: Run Python tests
         run: pytest -q
