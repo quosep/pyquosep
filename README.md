@@ -395,13 +395,13 @@ Register a circuit and a failure oracle in a test using the
 `qci_regression` fixture:
 
 ```python
+def failure_oracle(candidate):
+    # Re-run the condition that distinguishes the original failure.
+    return "fail" if reproduces_failure(candidate) else "pass"
+
+
 def test_backend_regression(qci_regression):
     circuit = make_circuit()
-
-    def failure_oracle(candidate):
-        # Re-run the condition that distinguishes the original failure.
-        return "fail" if reproduces_failure(candidate) else "pass"
-
     qci_regression(circuit, failure_oracle, name="backend-regression")
     run_the_tested_workflow(circuit)
 ```
