@@ -8,6 +8,8 @@ The initial binding covers:
 - **QSim** CPU state-vector, trajectory, and stabilizer execution.
 - **QPlanner** backend compatibility checks and deterministic execution planning.
 - **QShrink** failure-preserving reduction, causal-cone analysis, and QProof-backed rewrite candidate scanning.
+- **QReport** structured reports, circuit metrics, and LaTeX/JSON/HTML/CSV rendering.
+- **parallel** bounded parallel execution of independent QSim jobs.
 - Explicit seed forwarding for stochastic execution.
 
 It calls the upstream Rust crates directly. It does not implement a second Python-side circuit model or simulator. The package includes PEP 561 type information for the currently exposed native API.
@@ -122,7 +124,7 @@ Automatic selection follows QPlanner's documented deterministic built-in policy.
 
 QCI defines the circuit semantics, including zero-based qubit IDs, operation ordering, angle units, and classical-bit ordering. QSim defines backend capabilities and execution behavior. Consult the [Quosep documentation](https://github.com/quosep/docs) for the normative specifications.
 
-This is an initial Python binding, not a complete Python SDK. QOpt, QProof, QReport, QOrchestrator, shot aggregation, and external backend registration are not exposed yet. QPlanner's initial planning API is available through `pyquosep.qplanner`. The stabilizer backend supports only its declared Clifford/control subset; unsupported circuits return an error rather than silently changing execution semantics.
+This is an initial Python binding, not a complete Python SDK. QOpt, QProof, and QOrchestrator are not exposed yet. QPlanner's initial planning API is available through `pyquosep.qplanner`. The stabilizer backend supports only its declared Clifford/control subset; unsupported circuits return an error rather than silently changing execution semantics.
 
 ## Development
 
@@ -300,3 +302,48 @@ For custom reports, use `Section.add_display_math` only with trusted,
 caller-authored LaTeX. The renderer escapes ordinary text and does not invoke
 a TeX engine. `render_latex` accepts `notation="physics"` (default),
 `"braket"`, or `"none"`; `quantikz=False` disables circuit diagrams.
+
+
+## Parallel execution
+
+The `pyquosep.parallel` namespace exposes the upstream `quosep-parallel`
+bounded worker pool. It parallelizes independent circuit jobs, not gates or
+operations within one circuit. Each job owns a snapshot of its circuit and
+carries its own QSim execution mode and seed.
+
+```python
+from pyquosep.qci import Circuit
+from pyquosep.parallel import ExecutionJob, ParallelExecutor
+
+circuits = [Circuit(2) for _ in range(4)]
+for circuit in circuits:
+    circuit.add_gate("H", [0])
+    circuit.add_gate("X", [1], controls=[(0, True)])
+
+jobs = [
+    ExecutionJob(index, circuit, mode="statevector", seed=index)
+    for index, circuit in enumerate(circuits)
+]
+
+executor = ParallelExecutor(max_parallelism=2)
+results = executor.execute(jobs, backend="cpu.statevector")
+
+for result in results:
+    if result.status == "completed":
+        print(result.id, result.output["kind"])
+    else:
+        print(result.id, result.status, result.error)
+```
+
+The `backend` argument is explicit and currently accepts
+`"cpu.statevector"` or `"cpu.stabilizer"`. Use `pyquosep.qplanner.plan_execution`
+to select a compatible backend for each request before grouping jobs; the
+parallel executor does not silently choose or switch backends. A batch uses
+one backend for all jobs. Results preserve input order. A job-level execution
+error or panic does not discard other results. Duplicate job IDs reject the
+batch before execution.
+
+Cancellation is cooperative: it prevents jobs that have not started from
+being dispatched, but does not interrupt a QSim execution already in progress.
+The batch releases Python's GIL while Rust worker threads execute. Python
+callbacks are intentionally not accepted by this API.
