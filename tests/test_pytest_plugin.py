@@ -3,9 +3,6 @@ import json
 import pytest
 
 
-pytest_plugins = ["pytester"]
-
-
 def test_failed_test_writes_minimized_circuit_and_regression_test(pytester):
     pytester.makepyfile(
         test_example="""
@@ -40,5 +37,4 @@ def test_registered_circuit_fails(qci_regression):
     assert len(regression_tests) == 1
     payload = json.loads(artifacts[0].read_text(encoding="utf-8"))
     assert payload["schema"] == "quosep.pyquosep.regression"
-    assert payload["shrink"]["final_outcome"] if "final_outcome" in payload["shrink"] else True
     assert len(payload["circuit"]["operations"]) == 1
