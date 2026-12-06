@@ -69,12 +69,12 @@ impl PySection {
     fn new(title: String) -> Self { Self { inner: Section::new(title) } }
     fn add_paragraph(&mut self, text: String) { self.inner.blocks.push(Block::Paragraph(text)); }
     fn add_bullet_list(&mut self, items: Vec<String>) { self.inner.blocks.push(Block::BulletList(items)); }
-    fn add_table(&mut self, table: PyRef<'_, PyTable>) { self.inner.blocks.push(Block::Table(table.inner.clone())); }
+    fn add_table(&mut self, table: PyRef<'_, PyTable>) { self.inner.blocks.push(Block::Table((*table).inner.clone())); }
     fn add_display_math(&mut self, trusted_latex: String) {
         self.inner.blocks.push(Block::DisplayMath(TrustedLatex(trusted_latex)));
     }
     fn add_circuit(&mut self, diagram: PyRef<'_, PyCircuitDiagram>) {
-        self.inner.blocks.push(Block::Circuit(diagram.inner.clone()));
+        self.inner.blocks.push(Block::Circuit((*diagram).inner.clone()));
     }
     #[getter] fn title(&self) -> &str { &self.inner.title }
     #[getter] fn block_count(&self) -> usize { self.inner.blocks.len() }
@@ -130,9 +130,9 @@ impl PyReport {
             ..Report::default()
         }}
     }
-    fn add_section(&mut self, section: PyRef<'_, PySection>) { self.inner.sections.push(section.inner.clone()); }
+    fn add_section(&mut self, section: PyRef<'_, PySection>) { self.inner.sections.push((*section).inner.clone()); }
     fn set_provenance(&mut self, provenance: PyRef<'_, PyReportProvenance>) {
-        self.inner.provenance = Some(provenance.inner.clone());
+        self.inner.provenance = Some((*provenance).inner.clone());
     }
     #[getter] fn title(&self) -> &str { &self.inner.title }
     #[getter] fn authors(&self) -> Vec<String> { self.inner.authors.clone() }
@@ -174,23 +174,23 @@ fn render_latex(report: PyRef<'_, PyReport>, quantikz: bool, notation: &str) -> 
         "physics" => NotationPackage::Physics,
         _ => return Err(PyValueError::new_err("notation must be 'none', 'braket', or 'physics'")),
     };
-    quosep_qreport::render(&report.inner, LatexConfig {
+    quosep_qreport::render(&(*report).inner, LatexConfig {
         packages: LatexPackages { quantikz, notation },
     }).map_err(|error| PyValueError::new_err(error.to_string()))
 }
 
 #[pyfunction]
 fn render_json(report: PyRef<'_, PyReport>) -> PyResult<String> {
-    quosep_qreport::render_json(&report.inner).map_err(|error| PyValueError::new_err(error.to_string()))
+    quosep_qreport::render_json(&(*report).inner).map_err(|error| PyValueError::new_err(error.to_string()))
 }
 #[pyfunction]
-fn render_html(report: PyRef<'_, PyReport>) -> String { quosep_qreport::render_html(&report.inner) }
+fn render_html(report: PyRef<'_, PyReport>) -> String { quosep_qreport::render_html(&(*report).inner) }
 #[pyfunction]
-fn render_csv(report: PyRef<'_, PyReport>) -> String { quosep_qreport::render_csv(&report.inner) }
+fn render_csv(report: PyRef<'_, PyReport>) -> String { quosep_qreport::render_csv(&(*report).inner) }
 
 #[pyfunction]
 fn analyze_circuit(circuit: PyRef<'_, PyCircuit>) -> PyResult<PyCircuitMetrics> {
-    let m = quosep_qreport::analyze_circuit(&circuit.inner)
+    let m = quosep_qreport::analyze_circuit(&(*circuit).inner)
         .map_err(|error| PyValueError::new_err(error.to_string()))?;
     Ok(PyCircuitMetrics {
         num_qubits: m.num_qubits, num_clbits: m.num_clbits,
@@ -205,7 +205,7 @@ fn analyze_circuit(circuit: PyRef<'_, PyCircuit>) -> PyResult<PyCircuitMetrics> 
 
 #[pyfunction]
 fn circuit_report(circuit: PyRef<'_, PyCircuit>) -> PyResult<PyReport> {
-    let report = quosep_qreport::circuit_report(&circuit.inner)
+    let report = quosep_qreport::circuit_report(&(*circuit).inner)
         .map_err(|error| PyValueError::new_err(error.to_string()))?;
     Ok(PyReport::from_report(report))
 }
