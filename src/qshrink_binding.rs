@@ -5,10 +5,46 @@ use pyo3::prelude::*;
 use quosep_qci::{Circuit as QciCircuit, Operation};
 use quosep_qshrink::{
     CandidateOutcome, CompletionStatus, OracleOutcome, ProofContextStatus, ReductionKind,
-    ReductionOperators, ShrinkConfig, ShrinkRequest, TerminationReason, TraceEntry, TraceMode,
+    OracleMetadata as QShrinkOracleMetadata, ReductionOperators, ShrinkConfig, ShrinkRequest, TerminationReason, TraceEntry, TraceMode,
 };
 
 use crate::PyCircuit;
+
+
+#[pyclass(name = "OracleMetadata")]
+#[derive(Clone)]
+pub(crate) struct PyOracleMetadata {
+    inner: QShrinkOracleMetadata,
+}
+
+#[pymethods]
+impl PyOracleMetadata {
+    #[new]
+    #[pyo3(signature = (id, version, configuration_fingerprint=None))]
+    fn new(id: String, version: String, configuration_fingerprint: Option<Vec<u8>>) -> PyResult<Self> {
+        let configuration_fingerprint = configuration_fingerprint
+            .map(|bytes| {
+                <[u8; 32]>::try_from(bytes).map_err(|_| {
+                    PyValueError::new_err("configuration_fingerprint must contain exactly 32 bytes")
+                })
+            })
+            .transpose()?;
+        Ok(Self {
+            inner: QShrinkOracleMetadata { id, version, configuration_fingerprint },
+        })
+    }
+
+    #[getter]
+    fn id(&self) -> &str { &self.inner.id }
+
+    #[getter]
+    fn version(&self) -> &str { &self.inner.version }
+
+    #[getter]
+    fn configuration_fingerprint(&self) -> Option<Vec<u8>> {
+        self.inner.configuration_fingerprint.map(|value| value.to_vec())
+    }
+}
 
 #[pyclass(name = "ShrinkResult")]
 #[derive(Clone)]
@@ -201,6 +237,7 @@ fn run_shrink(
     unused_qubit_removal: bool,
     proof_rewrites: bool,
     trace: bool,
+    oracle_metadata: Option<QShrinkOracleMetadata>,
     causal_outputs: Option<&quosep_qshrink::causal::CausalConeOutputs>,
 ) -> PyResult<PyShrinkResult> {
     let wall_time_limit = match wall_time_limit_seconds {
@@ -225,7 +262,7 @@ fn run_shrink(
         wall_time_limit,
         inconclusive_retries,
         trace_mode: if trace { TraceMode::Full } else { TraceMode::None },
-        oracle_metadata: None,
+        oracle_metadata,
     };
 
     let mut oracle_error: Option<PyErr> = None;
@@ -342,7 +379,8 @@ fn run_shrink(
     operation_deletion=true,
     unused_qubit_removal=true,
     proof_rewrites=false,
-    trace=true
+    trace=true,
+    oracle_metadata=None
 ))]
 fn shrink(
     py: Python<'_>,
@@ -355,11 +393,12 @@ fn shrink(
     unused_qubit_removal: bool,
     proof_rewrites: bool,
     trace: bool,
+    oracle_metadata: Option<PyRef<'_, PyOracleMetadata>>,
 ) -> PyResult<PyShrinkResult> {
     run_shrink(
         py, &circuit.inner, oracle, max_oracle_calls, wall_time_limit_seconds,
         inconclusive_retries, operation_deletion, unused_qubit_removal,
-        proof_rewrites, trace, None,
+        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| metadata.inner.clone()), None,
     )
 }
 
@@ -374,7 +413,8 @@ fn shrink(
     operation_deletion=true,
     unused_qubit_removal=true,
     proof_rewrites=false,
-    trace=true
+    trace=true,
+    oracle_metadata=None
 ))]
 fn shrink_with_causal_cone(
     py: Python<'_>,
@@ -388,11 +428,12 @@ fn shrink_with_causal_cone(
     unused_qubit_removal: bool,
     proof_rewrites: bool,
     trace: bool,
+    oracle_metadata: Option<PyRef<'_, PyOracleMetadata>>,
 ) -> PyResult<PyShrinkResult> {
     run_shrink(
         py, &circuit.inner, oracle, max_oracle_calls, wall_time_limit_seconds,
         inconclusive_retries, operation_deletion, unused_qubit_removal,
-        proof_rewrites, trace, Some(&outputs.inner),
+        proof_rewrites, trace, oracle_metadata.as_ref().map(|metadata| metadata.inner.clone()), Some(&outputs.inner),
     )
 }
 
@@ -570,6 +611,7 @@ fn proof_rewrite_candidates(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PyOracleMetadata>()?;
     module.add_class::<PyShrinkResult>()?;
     module.add_class::<PyShrinkTraceEntry>()?;
     module.add_class::<PyCausalConeOutputs>()?;
