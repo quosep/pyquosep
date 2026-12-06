@@ -10,6 +10,7 @@ from .._native import (
     analyze_causal_cone,
     proof_rewrite_candidates,
     shrink,
+    shrink_with_causal_cone,
 )
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "analyze_causal_cone",
     "proof_rewrite_candidates",
     "shrink",
+    "shrink_with_causal_cone",
 ]
