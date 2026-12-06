@@ -120,7 +120,7 @@ Automatic selection follows QPlanner's documented deterministic built-in policy.
 
 QCI defines the circuit semantics, including zero-based qubit IDs, operation ordering, angle units, and classical-bit ordering. QSim defines backend capabilities and execution behavior. Consult the [Quosep documentation](https://github.com/quosep/docs) for the normative specifications.
 
-This is an initial Python binding, not a complete Python SDK. QOpt, QShrink, QProof, QPlanner, QReport, QOrchestrator, shot aggregation, and external backend registration are not exposed yet. The stabilizer backend supports only its declared Clifford/control subset; unsupported circuits return an error rather than silently changing execution semantics.
+This is an initial Python binding, not a complete Python SDK. QOpt, QShrink, QProof, QReport, QOrchestrator, shot aggregation, and external backend registration are not exposed yet. QPlanner's initial planning API is available through `pyquosep.qplanner`. The stabilizer backend supports only its declared Clifford/control subset; unsupported circuits return an error rather than silently changing execution semantics.
 
 ## Development
 
