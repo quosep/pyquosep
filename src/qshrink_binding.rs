@@ -511,8 +511,8 @@ impl PyCausalCone {
         Self { inner: self.inner.union(&(*other).inner) }
     }
 
-    fn reduced_circuit(&self, circuit: PyRef<'_, PyCircuit>) -> PyCircuit {
-        PyCircuit { inner: self.inner.reduced_circuit(&(*circuit).inner) }
+    fn reduced_circuit(&self, circuit: PyRef<'_, PyCircuit>) -> PyResult<PyCircuit> {
+        Ok(PyCircuit { inner: self.inner.reduced_circuit(&(*circuit).inner) })
     }
 }
 
