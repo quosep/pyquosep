@@ -6,9 +6,10 @@ The initial binding covers:
 
 - **QCI** circuit construction and structural validation.
 - **QSim** CPU state-vector, trajectory, and stabilizer execution.
+- **QPlanner** backend compatibility checks and deterministic execution planning.
 - Explicit seed forwarding for stochastic execution.
 
-It calls the upstream Rust crates directly. It does not implement a second Python-side circuit model or simulator.
+It calls the upstream Rust crates directly. It does not implement a second Python-side circuit model or simulator. The package includes PEP 561 type information for the currently exposed native API.
 
 ## Requirements
 
