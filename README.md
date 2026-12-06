@@ -77,7 +77,33 @@ Gate names follow QCI spelling: `I`, `X`, `Y`, `Z`, `H`, `S`, `Sdg`, `T`, `Tdg`,
 
 Measurement records are tuples of `(operation_index, qubit, classical_target, value)`. Classical bit index zero is the least-significant bit, as specified by QCI.
 
-Backend choice is explicit in this low-level API. PyQuosep does not silently switch execution modes or select a backend automatically. The QPlanner integration is a separate follow-up.
+Backend choice is explicit in these low-level execution functions. They do not silently switch execution modes or select a backend automatically.
+
+### Execution planning
+
+Use QPlanner when you want Quosep to check compatibility and explain a backend choice before execution:
+
+```python
+from pyquosep import Circuit, plan_execution
+
+circuit = Circuit(2, 1)
+circuit.add_gate("H", [0])
+circuit.add_gate("CZ", [0, 1])
+circuit.measure(0, 0)
+
+plan = plan_execution(circuit, mode="trajectory", seed=42)
+print(plan.backend)   # e.g. "cpu.stabilizer"
+print(plan.reason)    # stable selection reason code
+print(plan.profile.is_clifford)
+print(plan.rejected_candidates)
+```
+
+The `mode` is one of `"statevector"`, `"trajectory"`, or `"shots"`. Shot planning additionally requires `shots=` and accepts `output="detailed"` or `output="aggregated_counts"`. The `seed` and shot output shape are preserved in the plan.
+
+Automatic selection follows QPlanner's documented deterministic built-in policy. You can request a specific backend with `backend="cpu.statevector"` or `backend="cpu.stabilizer"`; an incompatible explicit choice raises `ValueError` and never falls back silently. Other namespaced backend IDs are validated, but this initial Python API does not yet expose external-backend registration.
+
+`ExecutionPlan` is descriptive data only. It does not execute the circuit, reserve resources, or guarantee that a later execution will succeed. The initial binding exposes planning against QSim's built-in registry; execution remains an explicit call through the existing QSim functions.
+
 
 ## Semantics and scope
 
