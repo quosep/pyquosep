@@ -2,6 +2,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 use quosep_qci::{Circuit as QciCircuit, Control, Gate, GateOperation, Operation, Parameter};
+use quosep_openqasm3_layer::{from_openqasm, to_openqasm};
 
 #[pyclass(name = "Circuit")]
 #[derive(Clone)]
@@ -163,7 +164,22 @@ fn parse_gate(name: &str) -> PyResult<Gate> {
 }
 
 
+#[pyfunction]
+fn from_openqasm3(source: &str) -> PyResult<PyCircuit> {
+    let inner = from_openqasm(source)
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    Ok(PyCircuit { inner })
+}
+
+#[pyfunction]
+fn to_openqasm3(circuit: PyRef<'_, PyCircuit>) -> PyResult<String> {
+    to_openqasm(&circuit.inner)
+        .map_err(|error| PyValueError::new_err(error.to_string()))
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyCircuit>()?;
+    module.add_function(wrap_pyfunction!(from_openqasm3, module)?)?;
+    module.add_function(wrap_pyfunction!(to_openqasm3, module)?)?;
     Ok(())
 }
