@@ -52,7 +52,7 @@ def test_from_qiskit_preserves_negative_control_state():
 def test_from_qiskit_rejects_unsupported_operations():
     qiskit = pytest.importorskip("qiskit")
     quantum_circuit = qiskit.QuantumCircuit(2)
-    quantum_circuit.ccz(0, 1, 0) if hasattr(quantum_circuit, "ccz") else quantum_circuit.rccx(0, 1, 0)
+    quantum_circuit.initialize([1, 0, 0, 0], [0, 1])
 
     with pytest.raises(ValueError, match="unsupported"):
         from_qiskit(quantum_circuit)
