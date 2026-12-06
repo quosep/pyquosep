@@ -166,6 +166,25 @@ removal. QProof-backed rewrites are opt-in with `proof_rewrites=True`.
 was checked and rejected; it does not mean globally minimum. Budget exhaustion
 and inconclusive outcomes remain distinguishable.
 
+For output-directed reduction, use the existing Rust
+`qshrink::shrink_with_causal_cone` API through its Python binding:
+
+```python
+from pyquosep.qshrink import CausalConeOutputs, shrink_with_causal_cone
+
+result = shrink_with_causal_cone(
+    circuit,
+    CausalConeOutputs(qubits=[0]),
+    failure_oracle,
+)
+```
+
+This performs the baseline oracle check first, then tests the causal-cone
+candidate with the same oracle. If the cone candidate does not preserve the
+`FAIL` outcome, the Rust implementation continues from the original circuit;
+an inconclusive result stops the run. It is not a separate Python-side
+shrinking algorithm.
+
 
 ### Causal-cone analysis and proof-rewrite proposals
 
