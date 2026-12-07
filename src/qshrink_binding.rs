@@ -65,8 +65,7 @@ pub(crate) struct PyShrinkResult {
     rejected_candidates: usize,
     inconclusive_candidates: usize,
     elapsed_seconds: f64,
-    algorithm_version: u32,
-    fingerprint_version: u32,
+    qshrink_version: String,
     proof_context_status: Option<String>,
     qproof_version: Option<String>,
     qproof_source_revision: Option<String>,
@@ -109,9 +108,7 @@ impl PyShrinkResult {
     #[getter]
     fn elapsed_seconds(&self) -> f64 { self.elapsed_seconds }
     #[getter]
-    fn algorithm_version(&self) -> u32 { self.algorithm_version }
-    #[getter]
-    fn fingerprint_version(&self) -> u32 { self.fingerprint_version }
+    fn qshrink_version(&self) -> &str { &self.qshrink_version }
     #[getter]
     fn proof_context_status(&self) -> Option<&str> { self.proof_context_status.as_deref() }
     #[getter]
@@ -364,8 +361,7 @@ fn run_shrink(
         rejected_candidates: result.rejected_candidates,
         inconclusive_candidates: result.inconclusive_candidates,
         elapsed_seconds: result.elapsed.as_secs_f64(),
-        algorithm_version: result.algorithm_version,
-        fingerprint_version: result.fingerprint_version,
+        qshrink_version: result.qshrink_version.to_owned(),
         proof_context_status,
         qproof_version,
         qproof_source_revision,
@@ -620,7 +616,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyProofRewriteCandidate>()?;
     module.add_class::<PyProofRewriteScan>()?;
     module.add("FINGERPRINT_VERSION", quosep_qshrink::FINGERPRINT_VERSION)?;
-    module.add("SHRINK_ALGORITHM_VERSION", quosep_qshrink::SHRINK_ALGORITHM_VERSION)?;
+    module.add("QSHRINK_VERSION", quosep_qshrink::QSHRINK_VERSION)?;
     module.add("QPROOF_VERSION", quosep_qshrink::QPROOF_VERSION)?;
     module.add("QPROOF_SOURCE_REVISION", quosep_qshrink::QPROOF_SOURCE_REVISION)?;
     module.add_function(wrap_pyfunction!(shrink, module)?)?;
