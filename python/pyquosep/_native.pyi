@@ -225,7 +225,6 @@ class ProofRewriteScan:
     @property
     def candidates(self) -> List[ProofRewriteCandidate]: ...
 
-FINGERPRINT_VERSION: int
 QSHRINK_VERSION: str
 QPROOF_VERSION: str
 QPROOF_SOURCE_REVISION: str
