@@ -295,7 +295,7 @@ class Section:
 class ReportProvenance:
     def __init__(
         self,
-        quosep_version: Optional[str] = ...,
+        component_versions: Optional[List[Tuple[str, str]]] = ...,
         qproof_source_revision: Optional[str] = ...,
         component_revisions: Optional[List[Tuple[str, str]]] = ...,
         platform: Optional[str] = ...,
@@ -406,6 +406,8 @@ class ParallelExecutor:
         cancellation: Optional[CancellationToken] = ...,
     ) -> List[JobResult]: ...
 
+QREPORT_SCHEMA_ID: str
+QREPORT_VERSION: str
 QDB_VERSION: str
 
 class Database:
