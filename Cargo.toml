@@ -1,6 +1,6 @@
 [package]
 name = "pyquosep"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 rust-version = "1.87"
 description = "Python bindings for the Quosep quantum development platform"
