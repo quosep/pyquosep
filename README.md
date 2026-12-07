@@ -142,6 +142,57 @@ closed explicitly with `close()` when it is no longer needed. The facade is
 synchronous; it is intended for ordinary Python application and script code,
 not for calling directly from an already-running Tokio runtime.
 
+## QExperiment protocol and QDB snapshots
+
+The `pyquosep.qexperiment` namespace exposes the versioned QExperiment
+protocol, validation, descriptive analysis, paired comparisons, and explicit
+QDB snapshot helpers. QExperiment remains the source of truth for arms,
+workloads, environments, trials, observations, comparisons, and provenance;
+QDB stores immutable versioned document payloads in named result records.
+
+```python
+from pyquosep.qdb import Database
+from pyquosep.qexperiment import Experiment, store_snapshot, load_snapshot
+
+protocol = Experiment({
+    # Full QExperiment model fields are supplied as a JSON-compatible mapping.
+    "id": "latency-study",
+    "protocol_version": 1,
+    "question": "Does the candidate reduce latency?",
+    "hypothesis": None,
+    "arms": [],
+    "workloads": [],
+    "environments": [],
+    "trials": [],
+    "observations": [],
+    "comparisons": [],
+    "analysis_plan": {
+        "method": "descriptive-v1",
+        "confidence_level_basis_points": 9500,
+        "include_warmups": False,
+        "excluded_trial_ids": [],
+    },
+    "provenance": {},
+})
+protocol.validate()
+document = protocol.to_json()
+restored = Experiment.from_json(document)
+
+db = Database("./quosep.db")
+container = db.create_experiment("Latency study")
+run = db.create_run(container["id"])
+record = store_snapshot(db, run["id"], protocol)
+loaded = load_snapshot(db, run["id"], record["id"])
+assert loaded.id == protocol.id
+db.close()
+```
+
+`store_snapshot` appends a result named `quosep.qexperiment.document` to
+an existing QDB run; it does not create the QDB experiment or run. Since a run
+may contain multiple snapshots, `load_snapshot` requires the exact QDB result
+record ID. `restore_snapshot(payload)` can also validate a payload retrieved
+by other means. The Rust QExperiment crate remains independent of QDB.
+
 ## API
 
 ### Circuit
