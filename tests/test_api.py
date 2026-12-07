@@ -340,7 +340,7 @@ def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     assert len(fingerprint) == 64
     assert fingerprint == circuit_fingerprint(circuit)
     assert QSHRINK_VERSION == "0.4.0"
-    assert QPROOF_VERSION == "0.3.0"
+    assert QPROOF_VERSION == "0.4.0"
     assert len(QPROOF_SOURCE_REVISION) == 40
 
 
@@ -424,7 +424,7 @@ def test_qreport_renders_structured_report_to_all_formats():
     assert "Execution summary" in html
     assert "Experiment &amp; results" in html
     assert '"schema": "quosep.qreport"' in document
-    assert '"qreport_version": "0.3.0"' in document
+    assert '"qreport_version": "0.4.0"' in document
     assert "Statevector" in csv
     assert report.section_count == 1
     assert report.has_provenance
@@ -580,12 +580,12 @@ def test_qdb_persists_records_artifacts_and_versioned_exports(tmp_path):
         report = database.store_report(
             run["id"],
             "quosep.qreport",
-            "0.3.0",
+            "0.4.0",
             "json",
             {"title": "Bell experiment"},
         )
         assert report["schema_id"] == "quosep.qreport"
-        assert report["component_version"] == "0.3.0"
+        assert report["component_version"] == "0.4.0"
 
         artifact = database.store_artifact(
             run["id"],
