@@ -610,6 +610,15 @@ def test_qdb_persists_records_artifacts_and_versioned_exports(tmp_path):
         assert snapshot["experiment"]["id"] == experiment["id"]
         assert snapshot["runs"][0]["run"]["status"] == "completed"
 
+        backup_path = tmp_path / "backup.db"
+        database.backup_to(backup_path)
+        restored_database = Database.restore_from_backup(
+            backup_path,
+            tmp_path / "restored.db",
+        )
+        assert restored_database.experiment(experiment["id"])["id"] == experiment["id"]
+        restored_database.close()
+
         exported = database.export_experiment_json(experiment["id"])
         imported = Database(tmp_path / "imported.db")
         restored = imported.import_experiment_json(exported)
