@@ -548,3 +548,98 @@ def test_parallel_validates_worker_count_backend_and_job_request():
 
     with pytest.raises(ValueError, match="shots is required"):
         ExecutionJob(1, Circuit(1), mode="shots")
+
+
+
+def test_qdb_persists_records_artifacts_and_versioned_exports(tmp_path):
+    from pyquosep.qdb import Database
+
+    database = Database(tmp_path / "research.db")
+    imported = None
+    try:
+        experiment = database.create_experiment(
+            "Bell-state study",
+            description="QDB Python integration",
+        )
+        run = database.create_run(
+            experiment["id"],
+            config={"backend": "cpu.statevector", "seed": 17},
+        )
+        event = database.append_event(
+            run["id"],
+            "execution.started",
+            {"component": "pyquosep"},
+        )
+        assert event["sequence"] == 1
+
+        result = database.store_result(
+            run["id"],
+            "measurement",
+            {"probabilities": {"00": 0.5, "11": 0.5}},
+        )
+        assert result["payload"]["probabilities"]["00"] == 0.5
+
+        report = database.store_report(
+            run["id"],
+            "quosep.qreport",
+            1,
+            "json",
+            {"title": "Bell experiment"},
+        )
+        assert report["schema_id"] == "quosep.qreport"
+
+        artifact = database.store_artifact(
+            run["id"],
+            "trace.bin",
+            "application/octet-stream",
+            b"qdb artifact",
+        )
+        assert database.artifact_data(artifact["id"]) == b"qdb artifact"
+        integrity = database.verify_artifact(artifact["id"])
+        assert integrity["size_matches"] is True
+        assert integrity["checksum_matches"] is True
+
+        assert len(database.events(run["id"])) == 1
+        assert len(database.results_named(run["id"], "measurement")) == 1
+        assert len(database.reports(run["id"])) == 1
+        assert len(database.artifacts(run["id"])) == 1
+        assert database.runs(experiment["id"], status="running")[0]["id"] == run["id"]
+
+        database.complete_run(run["id"])
+        snapshot = database.experiment_snapshot(experiment["id"])
+        assert snapshot["experiment"]["id"] == experiment["id"]
+        assert snapshot["runs"][0]["run"]["status"] == "completed"
+
+        exported = database.export_experiment_json(experiment["id"])
+        imported = Database(tmp_path / "imported.db")
+        restored = imported.import_experiment_json(exported)
+        assert restored["id"] == experiment["id"]
+        restored_snapshot = imported.experiment_snapshot(experiment["id"])
+        assert restored_snapshot["runs"][0]["artifacts"][0]["name"] == "trace.bin"
+        assert imported.artifact_data(artifact["id"]) == b"qdb artifact"
+
+        health = database.health_check()
+        assert health["integrity_messages"] == ["ok"]
+        assert health["schema_version"] >= 1
+    finally:
+        if imported is not None:
+            imported.close()
+        database.close()
+
+
+def test_qdb_validates_configuration_and_checkpoint_modes(tmp_path):
+    from pyquosep.qdb import Database
+
+    with pytest.raises(ValueError, match="max_connections"):
+        Database(tmp_path / "invalid.db", max_connections=0)
+
+    database = Database(tmp_path / "valid.db")
+    try:
+        with pytest.raises(ValueError, match="mode must be"):
+            database.checkpoint_wal("invalid")
+        checkpoint = database.checkpoint_wal("passive")
+        assert "busy" in checkpoint
+        assert "log_frames" in checkpoint
+        assert "checkpointed_frames" in checkpoint
+    finally:
+        database.close()
