@@ -64,10 +64,27 @@ state = run_statevector(unitary)
 
 Component APIs are grouped by their owning Quosep subsystem:
 
-- `pyquosep.qci`: circuit representation and validation (`Circuit`).
+- `pyquosep.qci`: circuit representation/validation (`Circuit`) and optional import/export helpers in `pyquosep.qci.importers` (`from_qiskit`, `from_openqasm3`, `to_openqasm3`, `circuit_from_dict`).
 - `pyquosep.qsim`: execution functions (`run_statevector`, `run_trajectory`, `run_stabilizer`).
 - `pyquosep.qplanner`: execution planning (`plan_execution`, `ExecutionPlan`, `CircuitProfile`).
+- `pyquosep.qshrink`: failure-preserving reduction, causal-cone analysis, and proof-backed rewrite candidate scanning.
+- `pyquosep.qreport`: structured report models, circuit analysis, and LaTeX/JSON/HTML/CSV renderers.
+- `pyquosep.parallel`: bounded parallel execution of independent QSim jobs (`ParallelExecutor`, `ExecutionJob`, `JobResult`, `CancellationToken`).
 - `pyquosep`: package-wide metadata such as `__version__`; component APIs are not re-exported from the root.
+
+## Additional subsystem APIs
+
+### QShrink
+
+`pyquosep.qshrink` exposes the native reduction and analysis surface, including `shrink`, `shrink_with_causal_cone`, `analyze_causal_cone`, `proof_rewrite_candidates`, and version/fingerprint metadata. The caller supplies the failure predicate; proof-backed candidate discovery does not replace the oracle's responsibility for confirming that the target failure remains reproducible.
+
+### QReport
+
+`pyquosep.qreport` exposes `Report`, `Section`, `Table`, `CircuitDiagram`, `CircuitMetrics`, `analyze_circuit`, and `circuit_report`, with `render_latex`, `render_json`, `render_html`, and `render_csv` output functions. Report rendering does not execute circuits or independently verify QProof theorems.
+
+### Parallel
+
+`pyquosep.parallel` exposes `ParallelExecutor`, `ExecutionJob`, `JobResult`, and `CancellationToken` for bounded batches of independent circuit jobs. The caller selects the backend/execution function; synchronous work already running is not forcibly interrupted by cancellation.
 
 ## API
 
