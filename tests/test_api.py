@@ -223,7 +223,7 @@ def test_qshrink_proof_rewrite_scan_returns_catalog_candidates():
     candidate = scan.candidates[0]
     assert candidate.source_indices == [0, 1]
     assert candidate.rule_id == "PauliXInvolution"
-    assert candidate.rule_version == 1
+    assert candidate.qproof_version == "0.2.0"
     assert candidate.theorem_ref
     assert candidate.context_theorem_ref
     assert candidate.replacement.operation_count == 1
@@ -312,8 +312,8 @@ def test_qshrink_exposes_trace_and_proof_context_metadata():
 
     assert result.status == "one_minimal"
     assert result.proof_context_status == "verified"
-    assert result.proof_catalog_revision
-    assert result.proof_catalog_source_revision
+    assert result.qproof_version
+    assert result.qproof_source_revision
     assert result.trace
     assert result.trace[0].reduction == "baseline"
     assert result.trace[0].outcome == "fail"
@@ -328,7 +328,8 @@ def test_qshrink_exposes_trace_and_proof_context_metadata():
 def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     from pyquosep.qshrink import (
         FINGERPRINT_VERSION,
-        QPROOF_CATALOG_SOURCE_REVISION,
+        QPROOF_SOURCE_REVISION,
+        QPROOF_VERSION,
         SHRINK_ALGORITHM_VERSION,
         circuit_fingerprint,
     )
@@ -341,7 +342,8 @@ def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     assert fingerprint == circuit_fingerprint(circuit)
     assert FINGERPRINT_VERSION > 0
     assert SHRINK_ALGORITHM_VERSION > 0
-    assert len(QPROOF_CATALOG_SOURCE_REVISION) == 40
+    assert QPROOF_VERSION == "0.2.0"
+    assert len(QPROOF_SOURCE_REVISION) == 40
 
 
 def test_qshrink_allows_unlimited_oracle_call_budget():
