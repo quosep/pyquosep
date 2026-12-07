@@ -68,8 +68,8 @@ pub(crate) struct PyShrinkResult {
     algorithm_version: u32,
     fingerprint_version: u32,
     proof_context_status: Option<String>,
-    proof_catalog_revision: Option<String>,
-    proof_catalog_source_revision: Option<String>,
+    qproof_version: Option<String>,
+    qproof_source_revision: Option<String>,
     trace: Vec<PyShrinkTraceEntry>,
     oracle_metadata: Option<PyOracleMetadata>,
 }
@@ -115,10 +115,10 @@ impl PyShrinkResult {
     #[getter]
     fn proof_context_status(&self) -> Option<&str> { self.proof_context_status.as_deref() }
     #[getter]
-    fn proof_catalog_revision(&self) -> Option<&str> { self.proof_catalog_revision.as_deref() }
+    fn qproof_version(&self) -> Option<&str> { self.qproof_version.as_deref() }
     #[getter]
-    fn proof_catalog_source_revision(&self) -> Option<&str> {
-        self.proof_catalog_source_revision.as_deref()
+    fn qproof_source_revision(&self) -> Option<&str> {
+        self.qproof_source_revision.as_deref()
     }
     #[getter]
     fn trace(&self) -> Vec<PyShrinkTraceEntry> { self.trace.clone() }
@@ -171,9 +171,9 @@ fn trace_entry_from_qshrink(entry: &TraceEntry) -> PyShrinkTraceEntry {
             "remove_unused_qubit".to_owned(),
             format!("qubit={qubit}"),
         ),
-        ReductionKind::ProofRewrite { source_indices, rule_id, rule_version, .. } => (
+        ReductionKind::ProofRewrite { source_indices, rule_id, .. } => (
             "proof_rewrite".to_owned(),
-            format!("source_indices={source_indices:?};rule_id={rule_id:?};rule_version={rule_version}"),
+            format!("source_indices={source_indices:?};rule_id={rule_id:?}"),
         ),
     };
     let outcome = match &entry.outcome {
@@ -344,8 +344,8 @@ fn run_shrink(
     let trace = result.trace.iter().map(trace_entry_from_qshrink).collect();
     let oracle_metadata = result.config.oracle_metadata.map(|inner| PyOracleMetadata { inner });
     let proof_context_status = result.proof_context_status.map(proof_context_status_name).map(str::to_owned);
-    let proof_catalog_revision = result.proof_catalog_revision.map(str::to_owned);
-    let proof_catalog_source_revision = result.proof_catalog_source_revision.map(str::to_owned);
+    let qproof_version = result.qproof_version.map(str::to_owned);
+    let qproof_source_revision = result.qproof_source_revision.map(str::to_owned);
 
     Ok(PyShrinkResult {
         circuit: PyCircuit { inner: result.circuit },
@@ -367,8 +367,8 @@ fn run_shrink(
         algorithm_version: result.algorithm_version,
         fingerprint_version: result.fingerprint_version,
         proof_context_status,
-        proof_catalog_revision,
-        proof_catalog_source_revision,
+        qproof_version,
+        qproof_source_revision,
         trace,
         oracle_metadata,
     })
@@ -521,9 +521,8 @@ impl PyCausalCone {
 pub(crate) struct PyProofRewriteCandidate {
     source_indices: Vec<usize>,
     rule_id: String,
-    rule_version: u32,
-    catalog_revision: String,
-    source_revision: String,
+    qproof_version: String,
+    qproof_source_revision: String,
     theorem_ref: String,
     context_theorem_ref: String,
     replacement: PyCircuit,
@@ -536,11 +535,10 @@ impl PyProofRewriteCandidate {
     #[getter]
     fn rule_id(&self) -> &str { &self.rule_id }
     #[getter]
-    fn rule_version(&self) -> u32 { self.rule_version }
     #[getter]
-    fn catalog_revision(&self) -> &str { &self.catalog_revision }
+    fn qproof_version(&self) -> &str { &self.qproof_version }
     #[getter]
-    fn source_revision(&self) -> &str { &self.source_revision }
+    fn qproof_source_revision(&self) -> &str { &self.qproof_source_revision }
     #[getter]
     fn theorem_ref(&self) -> &str { &self.theorem_ref }
     #[getter]
@@ -597,9 +595,8 @@ fn proof_rewrite_candidates(
         PyProofRewriteCandidate {
             source_indices: candidate.source_indices.to_vec(),
             rule_id: format!("{:?}", candidate.rule_id),
-            rule_version: candidate.rule_version,
-            catalog_revision: candidate.catalog_revision.to_owned(),
-            source_revision: candidate.source_revision.to_owned(),
+            qproof_version: candidate.qproof_version.to_owned(),
+            qproof_source_revision: candidate.qproof_source_revision.to_owned(),
             theorem_ref: candidate.theorem_ref.to_owned(),
             context_theorem_ref: candidate.context_theorem_ref.to_owned(),
             replacement: PyCircuit { inner: replacement },
@@ -625,7 +622,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyProofRewriteScan>()?;
     module.add("FINGERPRINT_VERSION", quosep_qshrink::FINGERPRINT_VERSION)?;
     module.add("SHRINK_ALGORITHM_VERSION", quosep_qshrink::SHRINK_ALGORITHM_VERSION)?;
-    module.add("QPROOF_CATALOG_SOURCE_REVISION", quosep_qshrink::QPROOF_CATALOG_SOURCE_REVISION)?;
+    module.add("QPROOF_VERSION", quosep_qshrink::QPROOF_VERSION)?;
+    module.add("QPROOF_SOURCE_REVISION", quosep_qshrink::QPROOF_SOURCE_REVISION)?;
     module.add_function(wrap_pyfunction!(shrink, module)?)?;
     module.add_function(wrap_pyfunction!(circuit_fingerprint, module)?)?;
     module.add_function(wrap_pyfunction!(shrink_with_causal_cone, module)?)?;
