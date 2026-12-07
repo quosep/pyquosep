@@ -9,6 +9,7 @@ The initial binding covers:
 - **QPlanner** backend compatibility checks and deterministic execution planning.
 - **QShrink** failure-preserving reduction, causal-cone analysis, and QProof-backed rewrite candidate scanning.
 - **QReport** structured reports, circuit metrics, and LaTeX/JSON/HTML/CSV rendering.
+- **QDB** SQLite persistence for experiments, runs, events, results, reports, artifacts, snapshots, and portable exports.
 - **parallel** bounded parallel execution of independent QSim jobs.
 - Explicit seed forwarding for stochastic execution.
 
@@ -69,6 +70,7 @@ Component APIs are grouped by their owning Quosep subsystem:
 - `pyquosep.qplanner`: execution planning (`plan_execution`, `ExecutionPlan`, `CircuitProfile`).
 - `pyquosep.qshrink`: failure-preserving reduction, causal-cone analysis, and proof-backed rewrite candidate scanning.
 - `pyquosep.qreport`: structured report models, circuit analysis, and LaTeX/JSON/HTML/CSV renderers.
+- `pyquosep.qdb`: synchronous Python facade over QDB's asynchronous SQLite persistence API (`Database`).
 - `pyquosep.parallel`: bounded parallel execution of independent QSim jobs (`ParallelExecutor`, `ExecutionJob`, `JobResult`, `CancellationToken`).
 - `pyquosep`: package-wide metadata such as `__version__`; component APIs are not re-exported from the root.
 
@@ -85,6 +87,59 @@ Component APIs are grouped by their owning Quosep subsystem:
 ### Parallel
 
 `pyquosep.parallel` exposes `ParallelExecutor`, `ExecutionJob`, `JobResult`, and `CancellationToken` for bounded batches of independent circuit jobs. The caller selects the backend/execution function; synchronous work already running is not forcibly interrupted by cancellation.
+
+## QDB persistence
+
+The `pyquosep.qdb` namespace exposes QDB's Rust persistence implementation
+through a synchronous Python facade. The binding releases the Python GIL while
+waiting for database operations and does not implement a second persistence
+layer.
+
+```python
+from pyquosep.qdb import Database
+
+with_database = Database("./quosep.db")
+experiment = with_database.create_experiment(
+    "Bell-state study",
+    description="Compare backend execution results",
+)
+run = with_database.create_run(
+    experiment["id"],
+    config={"backend": "cpu.statevector", "seed": 42},
+)
+
+with_database.append_event(run["id"], "execution.started")
+with_database.store_result(
+    run["id"],
+    "measurement",
+    {"probabilities": {"00": 0.5, "11": 0.5}},
+)
+artifact = with_database.store_artifact(
+    run["id"],
+    "trace.bin",
+    "application/octet-stream",
+    b"example artifact",
+)
+with_database.complete_run(run["id"])
+
+snapshot = with_database.experiment_snapshot(experiment["id"])
+export_json = with_database.export_experiment_json(experiment["id"])
+assert with_database.artifact_data(artifact["id"]) == b"example artifact"
+with_database.close()
+```
+
+The facade also exposes experiment/run listing and search, ordered events,
+named results, QReport document storage/search, artifact metadata/search and
+SHA-256 integrity verification, run completion/failure/cancellation, versioned
+experiment JSON import/export, database health checks, WAL checkpoints, and
+SQLite backup creation. Record-returning methods produce ordinary Python
+dictionaries/lists; JSON payloads accept Python JSON-compatible values.
+
+QDB's public backend is currently SQLite only. PostgreSQL is not selectable
+through this API. The `Database` object owns a Tokio runtime and should be
+closed explicitly with `close()` when it is no longer needed. The facade is
+synchronous; it is intended for ordinary Python application and script code,
+not for calling directly from an already-running Tokio runtime.
 
 ## API
 
