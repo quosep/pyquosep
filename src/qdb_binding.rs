@@ -222,14 +222,14 @@ impl PyDatabase {
         py: Python<'_>,
         run_id: &str,
         schema_id: &str,
-        schema_version: u32,
+        component_version: &str,
         format: &str,
         document: &Bound<'_, PyAny>,
     ) -> PyResult<Py<PyAny>> {
         let document = python_to_json(document)?;
         let result = py.detach(|| {
             self.runtime.block_on(self.database.store_report(
-                run_id, schema_id, schema_version, format, &document,
+                run_id, schema_id, component_version, format, &document,
             ))
         }).map_err(qdb_error)?;
         json_to_python(py, &result)
