@@ -585,6 +585,7 @@ def test_qdb_persists_records_artifacts_and_versioned_exports(tmp_path):
             {"title": "Bell experiment"},
         )
         assert report["schema_id"] == "quosep.qreport"
+        assert report["component_version"] == "0.3.0"
 
         artifact = database.store_artifact(
             run["id"],
