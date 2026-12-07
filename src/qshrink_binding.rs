@@ -535,7 +535,6 @@ impl PyProofRewriteCandidate {
     #[getter]
     fn rule_id(&self) -> &str { &self.rule_id }
     #[getter]
-    #[getter]
     fn qproof_version(&self) -> &str { &self.qproof_version }
     #[getter]
     fn qproof_source_revision(&self) -> &str { &self.qproof_source_revision }
