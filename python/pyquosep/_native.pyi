@@ -406,6 +406,8 @@ class ParallelExecutor:
         cancellation: Optional[CancellationToken] = ...,
     ) -> List[JobResult]: ...
 
+QDB_VERSION: str
+
 class Database:
     def __init__(self, path: str, max_connections: int = ...) -> None: ...
     @staticmethod
