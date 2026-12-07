@@ -85,8 +85,7 @@ def pytest_runtest_makereport(item, call):
                     "original_operation_count": result.original_operation_count,
                     "final_operation_count": result.final_operation_count,
                     "oracle_calls": result.oracle_calls,
-                    "algorithm_version": result.algorithm_version,
-                    "fingerprint_version": result.fingerprint_version,
+                    "qshrink_version": result.qshrink_version,
                 },
                 "circuit": result.circuit.to_dict(),
             }
