@@ -1,7 +1,7 @@
 """Python SDK package for Quosep.
 
 Component APIs live in their corresponding subpackages:
-pyquosep.qci, pyquosep.qsim, pyquosep.qplanner, pyquosep.qshrink, pyquosep.qreport, and pyquosep.parallel.
+pyquosep.qci, pyquosep.qsim, pyquosep.qplanner, pyquosep.qshrink, pyquosep.qreport, pyquosep.qdb, and pyquosep.parallel.
 """
 
 from importlib.metadata import PackageNotFoundError, version
