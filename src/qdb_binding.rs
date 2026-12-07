@@ -77,6 +77,22 @@ impl PyDatabase {
         Ok(Self { database, runtime })
     }
 
+    #[staticmethod]
+    fn restore_from_backup(
+        py: Python<'_>,
+        source: PathBuf,
+        destination: PathBuf,
+    ) -> PyResult<Self> {
+        let runtime = Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .map_err(qdb_error)?;
+        let database = py
+            .detach(|| runtime.block_on(QdbDatabase::restore_from_backup(source, destination)))
+            .map_err(qdb_error)?;
+        Ok(Self { database, runtime })
+    }
+
     fn close(&self, py: Python<'_>) {
         py.detach(|| self.runtime.block_on(self.database.close()));
     }
