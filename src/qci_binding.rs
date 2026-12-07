@@ -86,7 +86,7 @@ impl PyCircuit {
     /// Return a stable, JSON-compatible representation of this QCI circuit.
     fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
         let result = PyDict::new(py);
-        result.set_item("ir_version", &self.inner.ir_version)?;
+        result.set_item("qci_version", &self.inner.qci_version)?;
         result.set_item("num_qubits", self.inner.num_qubits)?;
         result.set_item("num_clbits", self.inner.num_clbits)?;
         result.set_item("required_features", &self.inner.required_features)?;
@@ -177,7 +177,7 @@ fn circuit_from_dict(data: &Bound<'_, PyDict>) -> PyResult<PyCircuit> {
         Some(value) => value.extract()?,
         None => 0,
     };
-    let ir_version: String = match data.get_item("ir_version")? {
+    let qci_version: String = match data.get_item("qci_version")? {
         Some(value) => value.extract()?,
         None => quosep_qci::IR_VERSION.to_owned(),
     };
@@ -191,7 +191,7 @@ fn circuit_from_dict(data: &Bound<'_, PyDict>) -> PyResult<PyCircuit> {
     };
 
     let mut inner = QciCircuit::new(num_qubits);
-    inner.ir_version = ir_version;
+    inner.qci_version = qci_version;
     inner.num_clbits = num_clbits;
     inner.required_features = required_features;
     inner.optional_features = optional_features;
