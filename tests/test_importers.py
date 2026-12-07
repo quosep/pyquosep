@@ -17,7 +17,7 @@ def test_native_circuit_dictionary_round_trip():
 
 def test_native_dictionary_round_trip_preserves_qci_metadata():
     data = {
-        "ir_version": "1.0",
+        "qci_version": "0.3.0",
         "num_qubits": 2,
         "num_clbits": 1,
         "required_features": ["negative_controls"],
