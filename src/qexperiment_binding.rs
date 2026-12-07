@@ -19,7 +19,7 @@ fn from_python(value: &Bound<'_, PyAny>) -> PyResult<Value> {
         .map_err(|error| PyValueError::new_err(format!("value is not JSON serializable: {error}")))
 }
 
-/// Validated QExperiment protocol document and analysis facade.
+/// Validated QExperiment SemVer-governed document and analysis facade.
 #[pyclass(name = "Experiment")]
 pub(crate) struct PyExperiment {
     inner: QExperiment,
@@ -27,7 +27,7 @@ pub(crate) struct PyExperiment {
 
 #[pymethods]
 impl PyExperiment {
-    /// Construct from the experiment object (not the versioned document envelope).
+    /// Construct from the experiment object (not the SemVer-governed document envelope).
     #[new]
     fn new(data: &Bound<'_, PyAny>) -> PyResult<Self> {
         let value = from_python(data)?;
@@ -87,11 +87,12 @@ impl PyExperiment {
     fn id(&self) -> &str { &self.inner.id }
 
     #[getter]
-    fn protocol_version(&self) -> u32 { self.inner.protocol_version }
+    fn qexperiment_version(&self) -> &'static str { quosep_qexperiment::QEXPERIMENT_VERSION }
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyExperiment>()?;
     module.add("QDB_RESULT_NAME", quosep_qexperiment::QDB_RESULT_NAME)?;
+    module.add("QEXPERIMENT_VERSION", quosep_qexperiment::QEXPERIMENT_VERSION)?;
     Ok(())
 }
