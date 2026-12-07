@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import Any, Optional, Union
 
+QDB_VERSION: str
+
 class Database:
     def __init__(self, path: Union[str, Path], max_connections: int = ...) -> None: ...
     @staticmethod
