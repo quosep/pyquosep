@@ -409,7 +409,7 @@ def test_qreport_renders_structured_report_to_all_formats():
     report.add_section(section)
     report.set_provenance(
         ReportProvenance(
-            quosep_version="0.1.0",
+            component_versions=[("QCI", "0.3.0"), ("QReport", "0.4.0")],
             random_seed=23,
             component_revisions=[("QCI", "revision")],
         )
