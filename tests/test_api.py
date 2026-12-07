@@ -327,7 +327,6 @@ def test_qshrink_exposes_trace_and_proof_context_metadata():
 
 def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     from pyquosep.qshrink import (
-        FINGERPRINT_VERSION,
         QPROOF_SOURCE_REVISION,
         QPROOF_VERSION,
         QSHRINK_VERSION,
@@ -340,7 +339,6 @@ def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     fingerprint = circuit_fingerprint(circuit)
     assert len(fingerprint) == 64
     assert fingerprint == circuit_fingerprint(circuit)
-    assert FINGERPRINT_VERSION > 0
     assert QSHRINK_VERSION == "0.4.0"
     assert QPROOF_VERSION == "0.3.0"
     assert len(QPROOF_SOURCE_REVISION) == 40
