@@ -9,6 +9,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 import pytest
 
+from pyquosep import __version__ as PYQUOSEP_VERSION
+
 from .qshrink import shrink
 
 
@@ -72,7 +74,7 @@ def pytest_runtest_makereport(item, call):
             )
             payload = {
                 "schema": "quosep.pyquosep.regression",
-                "schema_version": 1,
+                "pyquosep_version": PYQUOSEP_VERSION,
                 "test_nodeid": item.nodeid,
                 "name": registration["name"],
                 "shrink": {
