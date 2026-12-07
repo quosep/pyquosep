@@ -355,5 +355,6 @@ impl PyDatabase {
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyDatabase>()?;
+    module.add("QDB_VERSION", quosep_qdb::QDB_VERSION)?;
     Ok(())
 }
