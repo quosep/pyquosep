@@ -179,7 +179,7 @@ fn circuit_from_dict(data: &Bound<'_, PyDict>) -> PyResult<PyCircuit> {
     };
     let qci_version: String = match data.get_item("qci_version")? {
         Some(value) => value.extract()?,
-        None => quosep_qci::IR_VERSION.to_owned(),
+        None => quosep_qci::QCI_VERSION.to_owned(),
     };
     let required_features: Vec<String> = match data.get_item("required_features")? {
         Some(value) => value.extract()?,
