@@ -3,6 +3,7 @@ mod qci_binding;
 mod qplanner_binding;
 mod qreport_binding;
 mod qdb_binding;
+mod qexperiment_binding;
 mod qshrink_binding;
 mod qsim_binding;
 
@@ -18,5 +19,6 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     qreport_binding::register(module)?;
     parallel_binding::register(module)?;
     qdb_binding::register(module)?;
+    qexperiment_binding::register(module)?;
     Ok(())
 }
