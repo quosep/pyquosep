@@ -1,6 +1,6 @@
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyDict};
+use pyo3::types::PyBytes;
 use quosep_qdb::{
     ArtifactIntegrity, Database as QdbDatabase, DatabaseConfig, RunStatus, WalCheckpointMode,
 };
