@@ -88,12 +88,12 @@ pub(crate) struct PyReportProvenance { inner: ReportProvenance }
 impl PyReportProvenance {
     #[new]
     #[pyo3(signature = (
-        quosep_version=None, source_revision=None, component_revisions=None,
+        component_versions=None, source_revision=None, component_revisions=None,
         platform=None, architecture=None, compiler=None, input_fingerprint=None,
         random_seed=None, execution_configuration=None
     ))]
     fn new(
-        quosep_version: Option<String>,
+        component_versions: Option<Vec<(String, String)>>,
         source_revision: Option<String>,
         component_revisions: Option<Vec<(String, String)>>,
         platform: Option<String>,
@@ -104,7 +104,8 @@ impl PyReportProvenance {
         execution_configuration: Option<Vec<(String, String)>>,
     ) -> Self {
         Self { inner: ReportProvenance {
-            quosep_version, source_revision,
+            component_versions: component_versions.unwrap_or_default(),
+            source_revision,
             component_revisions: component_revisions.unwrap_or_default(),
             platform, architecture, compiler, input_fingerprint, random_seed,
             execution_configuration: execution_configuration.unwrap_or_default(),
@@ -217,6 +218,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PySection>()?;
     module.add_class::<PyReportProvenance>()?;
     module.add_class::<PyReport>()?;
+    module.add("QREPORT_VERSION", quosep_qreport::QREPORT_VERSION)?;
+    module.add("QREPORT_SCHEMA_ID", quosep_qreport::QREPORT_SCHEMA_ID)?;
     module.add_class::<PyCircuitMetrics>()?;
     module.add_function(wrap_pyfunction!(render_latex, module)?)?;
     module.add_function(wrap_pyfunction!(render_json, module)?)?;
