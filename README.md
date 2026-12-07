@@ -247,8 +247,8 @@ candidate: run the same failure oracle before treating it as a valid reduction.
 
 
 The result also exposes the optional proof-context metadata
-(`proof_context_status`, `proof_catalog_revision`,
-`proof_catalog_source_revision`) and a `trace` list of
+(`proof_context_status`, `qproof_version`,
+`qproof_source_revision`) and a `trace` list of
 `ShrinkTraceEntry` objects when `trace=True`. Each trace entry records the
 candidate fingerprint, reduction kind and details, oracle outcome, and whether
 the candidate was accepted. Set `trace=False` to avoid retaining trace entries.
