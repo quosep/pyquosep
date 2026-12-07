@@ -424,7 +424,7 @@ def test_qreport_renders_structured_report_to_all_formats():
     assert "Execution summary" in html
     assert "Experiment &amp; results" in html
     assert '"schema": "quosep.qreport"' in document
-    assert '"schema_version": 1' in document
+    assert '"qreport_version": "0.3.0"' in document
     assert "Statevector" in csv
     assert report.section_count == 1
     assert report.has_provenance
@@ -580,7 +580,7 @@ def test_qdb_persists_records_artifacts_and_versioned_exports(tmp_path):
         report = database.store_report(
             run["id"],
             "quosep.qreport",
-            1,
+            "0.3.0",
             "json",
             {"title": "Bell experiment"},
         )
@@ -627,7 +627,7 @@ def test_qdb_persists_records_artifacts_and_versioned_exports(tmp_path):
 
         health = database.health_check()
         assert health["integrity_messages"] == ["ok"]
-        assert health["schema_version"] >= 1
+        assert health["latest_migration_id"] >= 3
     finally:
         if imported is not None:
             imported.close()
