@@ -2,7 +2,7 @@
 
 from typing import Any, Dict
 
-from .._native import Experiment, QDB_RESULT_NAME
+from .._native import Experiment, QEXPERIMENT_VERSION, QDB_RESULT_NAME
 
 __all__ = [
     "Experiment",
