@@ -24,4 +24,5 @@ quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "0cedb5f6777
 quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "042f59f71d73e498f2e32a583789fe3affad5cc2", features = ["platform-adapters"] }
 quosep-parallel = { git = "https://github.com/quosep/parallel", rev = "4b7b32c2e8fbf11f4e8c24c906a2f70a083f7b8e" }
 quosep-qdb = { git = "https://github.com/quosep/qdb", rev = "3650c7beede75e92c837b10a11a844a24d1ef27e" }
+quosep-qexperiment = { git = "https://github.com/quosep/qexperiment", rev = "main" }
 tokio = { version = "1", features = ["rt-multi-thread", "time", "net"] }
