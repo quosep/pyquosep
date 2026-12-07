@@ -7,6 +7,7 @@ from .._native import Experiment, QEXPERIMENT_VERSION, QDB_RESULT_NAME
 __all__ = [
     "Experiment",
     "QDB_RESULT_NAME",
+    "QEXPERIMENT_VERSION",
     "load_snapshot",
     "restore_snapshot",
     "store_snapshot",
