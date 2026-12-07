@@ -131,8 +131,9 @@ with_database.close()
 The facade also exposes experiment/run listing and search, ordered events,
 named results, QReport document storage/search, artifact metadata/search and
 SHA-256 integrity verification, run completion/failure/cancellation, versioned
-experiment JSON import/export, database health checks, WAL checkpoints, and
-SQLite backup creation. Record-returning methods produce ordinary Python
+experiment JSON import/export, database health checks, WAL checkpoints,
+SQLite backup creation, and validated backup restoration into a new database
+file. Record-returning methods produce ordinary Python
 dictionaries/lists; JSON payloads accept Python JSON-compatible values.
 
 QDB's public backend is currently SQLite only. PostgreSQL is not selectable
