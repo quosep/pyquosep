@@ -1,6 +1,6 @@
 [package]
 name = "pyquosep"
-version = "0.3.3"
+version = "0.3.4"
 edition = "2021"
 rust-version = "1.87"
 description = "Python bindings for the Quosep quantum development platform"
@@ -21,8 +21,8 @@ quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "5c2dceb0642e1dc76
 quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "17bf044d3463fbb9f7541e45c727da76d50509e1" }
 quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "85d9ace2251f5c113e712ba52b3a9df37f9874a9" }
 
-quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "25534491b82aed009e5d0f1ce6e1b5ef348fc396", features = ["platform-adapters"] }
+quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "ec8054243f0ff2c25f0740d20f827fae3acfdb05", features = ["platform-adapters"] }
 quosep-parallel = { git = "https://github.com/quosep/parallel", rev = "4b7b32c2e8fbf11f4e8c24c906a2f70a083f7b8e" }
 quosep-qdb = { git = "https://github.com/quosep/qdb", rev = "3650c7beede75e92c837b10a11a844a24d1ef27e" }
-quosep-qexperiment = { git = "https://github.com/quosep/qexperiment", rev = "c1c9a4d02ded0157cf5042e9820ff4dd8627660d" }
+quosep-qexperiment = { git = "https://github.com/quosep/qexperiment", rev = "67134a05e238a2a30c943e269608fb8ead20112c" }
 tokio = { version = "1", features = ["rt-multi-thread", "time", "net"] }
