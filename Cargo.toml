@@ -1,6 +1,6 @@
 [package]
 name = "pyquosep"
-version = "0.4.2"
+version = "0.4.3"
 edition = "2021"
 rust-version = "1.87"
 description = "Python bindings for the Quosep quantum development platform"
@@ -21,7 +21,7 @@ quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "17474db6a2a86c05e
 quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "06c0c02f803b1f581e87c7fd957333acc54f234c" }
 quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "a094c3266b85a4edf240d824b304c2141799b35e" }
 
-quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "267c19984e788b891bae2f121187ede51e5d3cbc", features = ["platform-adapters"] }
+quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "56a56ece1c35232d9d18f39e1c3631520d1adc9e", features = ["platform-adapters"] }
 quosep-parallel = { git = "https://github.com/quosep/parallel", rev = "76ec8c8bd9502a01f8dd07509b87e665bcb970e8" }
 quosep-qdb = { git = "https://github.com/quosep/qdb", rev = "f9f6ac58a0a03ec96577d436165f115f63a159de" }
 quosep-qexperiment = { git = "https://github.com/quosep/qexperiment", rev = "67134a05e238a2a30c943e269608fb8ead20112c" }
