@@ -173,7 +173,7 @@ def test_qshrink_reduces_circuit_with_caller_owned_oracle():
     assert result.final_outcome == "fail"
     assert result.final_operation_count == 1
     assert result.oracle_calls == len(calls)
-    assert result.algorithm_version > 0
+    assert result.qshrink_version == "0.4.0"
     assert len(result.final_fingerprint) == 64
 
 
@@ -330,7 +330,7 @@ def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
         FINGERPRINT_VERSION,
         QPROOF_SOURCE_REVISION,
         QPROOF_VERSION,
-        SHRINK_ALGORITHM_VERSION,
+        QSHRINK_VERSION,
         circuit_fingerprint,
     )
 
@@ -341,8 +341,8 @@ def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     assert len(fingerprint) == 64
     assert fingerprint == circuit_fingerprint(circuit)
     assert FINGERPRINT_VERSION > 0
-    assert SHRINK_ALGORITHM_VERSION > 0
-    assert QPROOF_VERSION == "0.2.0"
+    assert QSHRINK_VERSION == "0.4.0"
+    assert QPROOF_VERSION == "0.3.0"
     assert len(QPROOF_SOURCE_REVISION) == 40
 
 
