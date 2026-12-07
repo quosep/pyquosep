@@ -138,9 +138,7 @@ class ShrinkResult:
     @property
     def elapsed_seconds(self) -> float: ...
     @property
-    def algorithm_version(self) -> int: ...
-    @property
-    def fingerprint_version(self) -> int: ...
+    def qshrink_version(self) -> str: ...
     @property
     def proof_context_status(self) -> Optional[str]: ...
     @property
@@ -228,7 +226,7 @@ class ProofRewriteScan:
     def candidates(self) -> List[ProofRewriteCandidate]: ...
 
 FINGERPRINT_VERSION: int
-SHRINK_ALGORITHM_VERSION: int
+QSHRINK_VERSION: str
 QPROOF_VERSION: str
 QPROOF_SOURCE_REVISION: str
 
