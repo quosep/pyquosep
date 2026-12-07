@@ -2,6 +2,7 @@ from pyquosep.qdb import Database
 from pyquosep.qexperiment import (
     Experiment,
     QDB_RESULT_NAME,
+    QEXPERIMENT_VERSION,
     load_snapshot,
     restore_snapshot,
     store_snapshot,
@@ -11,7 +12,6 @@ from pyquosep.qexperiment import (
 def paired_experiment():
     return Experiment({
         "id": "latency-study",
-        "protocol_version": 1,
         "question": "Does the candidate reduce latency?",
         "hypothesis": "The candidate is faster.",
         "arms": [
@@ -43,7 +43,7 @@ def paired_experiment():
             "arm_ids": ["control", "candidate"], "metric_names": ["latency"],
         }],
         "analysis_plan": {
-            "method": "descriptive-v1", "confidence_level_basis_points": 9500,
+            "method": "descriptive", "confidence_level_basis_points": 9500,
             "include_warmups": False, "excluded_trial_ids": [],
         },
         "provenance": {"source": "pyquosep-test"},
@@ -53,7 +53,7 @@ def paired_experiment():
 def test_qexperiment_validation_json_and_analysis():
     experiment = paired_experiment()
     assert experiment.id == "latency-study"
-    assert experiment.protocol_version == 1
+    assert experiment.qexperiment_version == QEXPERIMENT_VERSION
     summary = experiment.summarize("latency", "candidate")
     assert summary["count"] == 1
     assert summary["mean"] == 9.0
