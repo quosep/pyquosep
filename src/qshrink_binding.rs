@@ -615,7 +615,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyCausalCone>()?;
     module.add_class::<PyProofRewriteCandidate>()?;
     module.add_class::<PyProofRewriteScan>()?;
-    module.add("FINGERPRINT_VERSION", quosep_qshrink::FINGERPRINT_VERSION)?;
     module.add("QSHRINK_VERSION", quosep_qshrink::QSHRINK_VERSION)?;
     module.add("QPROOF_VERSION", quosep_qshrink::QPROOF_VERSION)?;
     module.add("QPROOF_SOURCE_REVISION", quosep_qshrink::QPROOF_SOURCE_REVISION)?;
