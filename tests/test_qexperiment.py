@@ -71,7 +71,7 @@ def test_qexperiment_validation_json_and_analysis():
 def test_qexperiment_qdb_snapshot_round_trip(tmp_path):
     db = Database(tmp_path / "qexperiment.db")
     try:
-        container = db.create_experiment("QExperiment persistence test")
+        container = db.create_experiment("QExperiment persistence test", "QExperiment QDB snapshot integration test")
         run = db.create_run(container["id"])
         experiment = paired_experiment()
         record = store_snapshot(db, run["id"], experiment)
