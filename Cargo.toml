@@ -1,6 +1,6 @@
 [package]
 name = "pyquosep"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 rust-version = "1.87"
 description = "Python bindings for the Quosep quantum development platform"
@@ -15,9 +15,9 @@ crate-type = ["cdylib"]
 pyo3 = { version = "0.29.3", features = ["extension-module"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-quosep-qci = { git = "https://github.com/quosep/qci", rev = "e449fa5bc9743557078e98579f15b56059ad557e" }
+quosep-qci = { git = "https://github.com/quosep/qci", rev = "31eeebd29d24e749f08ff4d49d131dfb54da0ba7" }
 quosep-openqasm3-layer = { git = "https://github.com/quosep/openqasm3-layer", rev = "19f8e8ebb79ed6ff553467bbd7c8c165aedc7377" }
-quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "17474db6a2a86c05ed8bc28805b9360a18b8dfd5" }
+quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "69ad4cb9cf0ae3833f5e65fa56848e4a7f3feb4f" }
 quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "06c0c02f803b1f581e87c7fd957333acc54f234c" }
 quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "a094c3266b85a4edf240d824b304c2141799b35e" }
 
