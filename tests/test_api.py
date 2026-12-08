@@ -340,7 +340,7 @@ def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     assert len(fingerprint) == 64
     assert fingerprint == circuit_fingerprint(circuit)
     assert QSHRINK_VERSION == "0.4.4"
-    assert QPROOF_VERSION == "0.4.0"
+    assert QPROOF_VERSION == "0.3.0"
     assert len(QPROOF_SOURCE_REVISION) == 40
 
 
