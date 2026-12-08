@@ -21,7 +21,7 @@ quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "69ad4cb9cf0ae3833
 quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "08bb1df603e8c6285ac24493331bdf82bac470c8" }
 quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "ee1ae45667b68f2e80044351c3dd1a609d45c564" }
 
-quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "44423bb9dde85065bbe4313e917b92e18cabd91c", features = ["platform-adapters"] }
+quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "48ff889bf564162f70b6f11f368cf9cdc74d0798", features = ["platform-adapters"] }
 quosep-parallel = { git = "https://github.com/quosep/parallel", rev = "76ec8c8bd9502a01f8dd07509b87e665bcb970e8" }
 quosep-qdb = { git = "https://github.com/quosep/qdb", rev = "f9f6ac58a0a03ec96577d436165f115f63a159de" }
 quosep-qexperiment = { git = "https://github.com/quosep/qexperiment", rev = "67134a05e238a2a30c943e269608fb8ead20112c" }
