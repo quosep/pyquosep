@@ -173,7 +173,7 @@ def test_qshrink_reduces_circuit_with_caller_owned_oracle():
     assert result.final_outcome == "fail"
     assert result.final_operation_count == 1
     assert result.oracle_calls == len(calls)
-    assert result.qshrink_version == "0.4.0"
+    assert result.qshrink_version == "0.4.4"
     assert len(result.final_fingerprint) == 64
 
 
@@ -223,7 +223,7 @@ def test_qshrink_proof_rewrite_scan_returns_catalog_candidates():
     candidate = scan.candidates[0]
     assert candidate.source_indices == [0, 1]
     assert candidate.rule_id == "PauliXInvolution"
-    assert candidate.qproof_version == "0.2.0"
+    assert candidate.qproof_version == "0.3.0"
     assert candidate.theorem_ref
     assert candidate.context_theorem_ref
     assert candidate.replacement.operation_count == 1
@@ -339,7 +339,7 @@ def test_qshrink_exposes_version_constants_and_stable_circuit_fingerprint():
     fingerprint = circuit_fingerprint(circuit)
     assert len(fingerprint) == 64
     assert fingerprint == circuit_fingerprint(circuit)
-    assert QSHRINK_VERSION == "0.4.0"
+    assert QSHRINK_VERSION == "0.4.4"
     assert QPROOF_VERSION == "0.4.0"
     assert len(QPROOF_SOURCE_REVISION) == 40
 
@@ -409,7 +409,7 @@ def test_qreport_renders_structured_report_to_all_formats():
     report.add_section(section)
     report.set_provenance(
         ReportProvenance(
-            component_versions=[("QCI", "0.3.0"), ("QReport", "0.4.0")],
+            component_versions=[("QCI", "0.4.0"), ("QReport", "0.4.1")],
             random_seed=23,
             component_revisions=[("QCI", "revision")],
         )
@@ -424,7 +424,7 @@ def test_qreport_renders_structured_report_to_all_formats():
     assert "Execution summary" in html
     assert "Experiment &amp; results" in html
     assert '"schema": "quosep.qreport"' in document
-    assert '"qreport_version": "0.4.0"' in document
+    assert '"qreport_version": "0.4.1"' in document
     assert "Statevector" in csv
     assert report.section_count == 1
     assert report.has_provenance
