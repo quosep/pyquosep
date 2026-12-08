@@ -85,6 +85,11 @@ impl PyCircuit {
 
     /// Return a stable, JSON-compatible representation of this QCI circuit.
     fn to_dict(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        if !self.inner.blocks.is_empty() {
+            return Err(PyValueError::new_err(
+                "Python QCI serialization does not yet support dynamic classical-control blocks",
+            ));
+        }
         let result = PyDict::new(py);
         result.set_item("qci_version", &self.inner.qci_version)?;
         result.set_item("num_qubits", self.inner.num_qubits)?;
@@ -118,6 +123,11 @@ impl PyCircuit {
                     item.set_item("kind", "barrier")?;
                     item.set_item("qubits", qubits)?;
                     item.set_item("op_id", op_id.as_deref())?;
+                }
+                Operation::IfElse { .. } => {
+                    return Err(PyValueError::new_err(
+                        "Python QCI serialization does not yet support dynamic classical control",
+                    ));
                 }
             }
             operations.append(item)?;
