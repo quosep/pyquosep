@@ -552,3 +552,6 @@ call count. The oracle must be deterministic enough to distinguish
 `"fail"`, `"pass"`, and optional inconclusive outcomes. Shrinking is
 explicitly opt-in per test; the plugin does not guess how to reconstruct a
 test's failure condition.
+
+
+The Python QCI dictionary serializer currently rejects circuits containing structured classical-control blocks. This is explicit rather than silently dropping branch semantics; native QCI Rust and QSim APIs support the feature.
