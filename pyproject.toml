@@ -11,6 +11,9 @@ requires-python = ">=3.9"
 license = "Apache-2.0"
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Rust",
     "Programming Language :: Python :: Implementation :: CPython",
@@ -28,3 +31,9 @@ pyquosep = "pyquosep.pytest_plugin"
 python-source = "python"
 module-name = "pyquosep._native"
 include = ["python/pyquosep/**/*.pyi", "python/pyquosep/py.typed"]
+
+[project.urls]
+Homepage = "https://github.com/quosep/pyquosep"
+Repository = "https://github.com/quosep/pyquosep"
+Documentation = "https://github.com/quosep/docs"
+Issues = "https://github.com/quosep/pyquosep/issues"
