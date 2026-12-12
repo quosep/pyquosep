@@ -1,0 +1,117 @@
+name: Publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build (for example, v0.2.2)
+        required: true
+        type: string
+      publish_confirmation:
+        description: Enter "publish" to upload; leave as "no" for build-only validation
+        required: true
+        default: "no"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pyquosep-publish-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release source and build sdist
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate tag and project version
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib
+          import re
+          import tomllib
+
+          tag = "${{ inputs.tag }}"
+          if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+", tag):
+              raise SystemExit(f"Expected a stable SemVer tag, got: {tag}")
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
+          expected = f"v{project['version']}"
+          if tag != expected:
+              raise SystemExit(f"Tag {tag} does not match pyproject version {expected}")
+          PY
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install build and test tools
+        run: python -m pip install --upgrade pip maturin pytest qiskit "twine"
+      - name: Build source distribution
+        run: maturin sdist --out dist
+      - name: Validate source distribution
+        run: python -m twine check dist/*
+      - name: Run Python tests against the release source
+        run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          maturin develop --release
+          pytest -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-distribution
+          path: dist/*
+          if-no-files-found: error
+
+  build-wheels:
+    name: Wheel ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+        python-version: ["3.9", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Build platform wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          manylinux: "2_28"
+          args: --release --interpreter ${{ runner.os == 'Windows' && 'python' || format('python{0}', matrix.python-version) }} --out dist --compatibility pypi
+      - name: Validate wheel metadata
+        run: python -m pip install --upgrade twine && python -m twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.python-version }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    name: Upload distributions to PyPI
+    needs: [validate, build-wheels]
+    if: ${{ inputs.publish_confirmation == 'publish' }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyquosep
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Inspect release distributions
+        run: ls -lah dist
+      - name: Publish distributions
+        uses: pypa/gh-action-pypi-publish@release/v1
