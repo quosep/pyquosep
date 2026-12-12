@@ -33,13 +33,16 @@ jobs:
           python-version: "3.11"
       - name: Validate tag and project version
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           python - <<'PY'
+          import os
           import pathlib
           import re
           import tomllib
 
-          tag = "${{ inputs.tag }}"
+          tag = os.environ["RELEASE_TAG"]
           if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+", tag):
               raise SystemExit(f"Expected a stable SemVer tag, got: {tag}")
           project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
