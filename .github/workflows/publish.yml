@@ -99,9 +99,38 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+  validate-artifacts:
+    name: Validate complete release artifact set
+    needs: [validate, build-wheels]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify expected distribution files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          files = [path for path in Path("dist").iterdir() if path.is_file()]
+          sdists = [path for path in files if path.name.endswith(".tar.gz")]
+          wheels = [path for path in files if path.name.endswith(".whl")]
+          if len(sdists) != 1 or len(wheels) != 9 or len(files) != 10:
+              raise SystemExit(
+                  f"Expected 1 sdist and 9 wheels; found {len(sdists)} sdists, "
+                  f"{len(wheels)} wheels, and {len(files)} total files"
+              )
+          print("Validated artifact set:")
+          for path in sorted(files):
+              print(path.name)
+          PY
+      - name: Validate all distributions together
+        run: python -m pip install --upgrade twine && python -m twine check dist/*
+
   publish:
     name: Upload distributions to PyPI
-    needs: [validate, build-wheels]
+    needs: [validate, build-wheels, validate-artifacts]
     if: ${{ inputs.publish_confirmation == 'publish' }}
     runs-on: ubuntu-24.04
     environment:
