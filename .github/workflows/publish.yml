@@ -43,7 +43,7 @@ jobs:
           import tomllib
 
           tag = os.environ["RELEASE_TAG"]
-          if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+", tag):
+          if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
               raise SystemExit(f"Expected a stable SemVer tag, got: {tag}")
           project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
           expected = f"v{project['version']}"
