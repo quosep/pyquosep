@@ -43,7 +43,7 @@ jobs:
           import tomllib
 
           tag = os.environ["RELEASE_TAG"]
-          if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+          if not re.fullmatch(r"v[0-9]+\\.[0-9]+\\.[0-9]+", tag):
               raise SystemExit(f"Expected a stable SemVer tag, got: {tag}")
           project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
           expected = f"v{project['version']}"
@@ -52,7 +52,7 @@ jobs:
           PY
       - uses: dtolnay/rust-toolchain@stable
       - name: Install build and test tools
-        run: python -m pip install --upgrade pip maturin pytest qiskit "twine"
+        run: python -m pip install --upgrade pip maturin twine
       - name: Build source distribution
         run: maturin sdist --out dist
       - name: Validate source distribution
@@ -61,8 +61,9 @@ jobs:
         run: |
           python -m venv .venv
           . .venv/bin/activate
-          maturin develop --release
-          pytest -q
+          python -m pip install --upgrade pip maturin pytest qiskit
+          python -m maturin develop --release
+          python -m pytest -q
       - uses: actions/upload-artifact@v4
         with:
           name: source-distribution
